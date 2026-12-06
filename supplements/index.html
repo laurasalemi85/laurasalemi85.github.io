@@ -187,9 +187,10 @@ const SLOTS=[["morning","Morning","🌅"],["lunch","Lunch","🥗"],["evening","E
 const SLOTNAME=Object.fromEntries(SLOTS.map(s=>[s[0],s[1]]));
 const COLORS=["#f6d77a","#a8d5c2","#f2b880","#b9c6f0","#e9a7b4","#c9b6e4","#d8d2c4"];
 const ICONS=["💊","💉","🩹","🟡","🐟","🫙","🌿","💧","🍊","⚡","🦴","🧠","❤️","🫚","💤"];
-const UNITS=["mg","mcg","IU","g","mL","capsule","tablet","softgel","gummy","drop","scoop","patch"];
+const UNITS=["mg","mcg","IU","g","mL","capsule","tablet","softgel","gummy","drop","scoop","patch","suppository"];
 const fw=f=>(f==="subq"||f==="IM")?"injection":f;
-const FORMS=["capsule","tablet","softgel","gummy","powder","liquid","chewable","patch","subq","IM"];
+const fword=(f,n)=>{const w=fw(f)||"pill";if(n==1)return w;if(w==="suppository")return "suppositories";if(/y$/.test(w)&&!/[aeiou]y$/.test(w))return w.slice(0,-1)+"ies";if(/(?:s|x|z|ch|sh)$/.test(w))return w+"es";return w+"s"};
+const FORMS=["capsule","tablet","softgel","gummy","powder","liquid","chewable","patch","suppository","subq","IM"];
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 // ---- dates (local) ----
 const pad=n=>String(n).padStart(2,"0");
@@ -218,9 +219,9 @@ function perDay(p){ const n=p.times.length, sc=p.schedule; return sc.type==="wee
 function daysLeft(p){ if(p.stock==null||p.stock==="") return null; const r=perDay(p)*(p.perDose||1); return r>0?Math.floor(p.stock/r):null; }
 function schedText(p){ const sc=p.schedule; const w=sc.type==="weekdays"?((sc.days||[]).length===7?"Daily":(sc.days||[]).map(d=>DOW[d]).join(", ")):sc.type==="interval"?(sc.every==2?"Every other day":"Every "+sc.every+" days"):"Daily";
  return w+" · "+p.times.map(t=>SLOTNAME[t]).join(", ")+(p.food==="with"?" · with food":p.food==="without"?" · empty stomach":"")+(p.end?(ended(p)?" · finished ":" · until ")+parse(p.end).toLocaleDateString(undefined,{month:"short",day:"numeric"}):""); }
-const doseText=p=>{ const hasD=p.dose!==""&&p.dose!=null, per=+(p.perDose||1), f=fw(p.form);
- if(p.form&&p.unit===p.form){ const n=per>1?per:(hasD?+p.dose||1:1); return n+" "+f+(n==1?"":"s"); }
- const amt=hasD?p.dose+" "+p.unit:""; const cnt=p.form?per+" "+f+(per==1?"":"s"):(per>1?per+" pills":"");
+const doseText=p=>{ const hasD=p.dose!==""&&p.dose!=null, per=+(p.perDose||1);
+ if(p.form&&p.unit===p.form){ const n=per>1?per:(hasD?+p.dose||1:1); return n+" "+fword(p.form,n); }
+ const amt=hasD?p.dose+" "+p.unit:""; const cnt=p.form?per+" "+fword(p.form,per):(per>1?per+" pills":"");
  return [amt,cnt].filter(Boolean).join(" · "); };
 // ---- actions ----
 let undoFn=null,toastT=null;
@@ -393,7 +394,7 @@ function renderSupply(){ if(!S.supps.length){ $("#supplyBody").innerHTML=`<div c
  for(const p of list){ const dl=daysLeft(p); const tracked=p.stock!=null&&p.stock!=="";
   html+=`<div class="card"><div class="item" style="border:0;padding:0"><div class="ico" style="background:${p.color}">${esc(p.icon)}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)} ${ended(p)?`<span class="tag" style="background:#e6efe9;color:#3d6b57">Finished</span>`:dl!=null&&dl<=7?`<span class="tag">${dl<=0?"Out":"Running low"}</span>`:""}${p.sample?`<span class="tag s">sample</span>`:""}</b><small>${esc(schedText(p))}</small></div></div>`;
   if(tracked){ const pct=Math.min(100,dl==null?0:dl/60*100);
-   html+=`<div style="display:flex;justify-content:space-between;margin-top:10px"><span><b>${p.stock}</b> <span class="muted">${esc(fw(p.form)||"pill")}s left · ${p.perDose||1} per dose</span></span><span class="${dl<=7?"":"muted"}" style="${dl<=7?"color:var(--warn);font-weight:600":""}">${dl==null?"":"≈ "+dl+" days"}</span></div><div class="bar"><i style="width:${pct}%;background:${dl<=7?"var(--warn)":"var(--acc)"}"></i></div>
+   html+=`<div style="display:flex;justify-content:space-between;margin-top:10px"><span><b>${p.stock}</b> <span class="muted">${esc(fword(p.form||"pill",2))} left · ${p.perDose||1} per dose</span></span><span class="${dl<=7?"":"muted"}" style="${dl<=7?"color:var(--warn);font-weight:600":""}">${dl==null?"":"≈ "+dl+" days"}</span></div><div class="bar"><i style="width:${pct}%;background:${dl<=7?"var(--warn)":"var(--acc)"}"></i></div>
    <div class="row" style="margin-top:10px;align-items:center"><input id="rs-${p.id}" type="number" inputmode="numeric" min="1" placeholder="Bottle size" value="${p.bottle||""}"><button class="btn" data-restock="${p.id}">Restocked</button></div>`; }
   else html+=`<p class="muted" style="margin:8px 0 0">Supply not tracked. <button class="btn sm ghost" data-edit="${p.id}">Set pills on hand</button></p>`;
   html+=`</div>`; }
