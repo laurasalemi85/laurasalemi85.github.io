@@ -237,6 +237,21 @@ table.mx td.st .sx{position:sticky;left:192px;display:inline-block;max-width:158
 @media (min-width:700px){body.rp .mwrap{max-width:min(calc(100vw - 32px),948px)}}
 table.mx th.hs{text-align:left}table.mx th.hs .sx{max-width:none;white-space:nowrap}
 table.mx td.fin{vertical-align:top}
+
+/* ---- wide screens: My Recipes uses the available width ---- */
+@media (min-width:700px){
+ body.lib{max-width:1320px}
+ body.lib .top{padding-left:28px;padding-right:28px}
+ body.lib .search{max-width:640px}
+ body.lib .tabs{padding-left:28px;padding-right:28px;flex-wrap:wrap;row-gap:6px}
+ body.lib .chips{padding-left:28px;padding-right:28px}
+ body.lib .sec{padding-left:28px;padding-right:28px}
+ body.lib .grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;padding:8px 28px}
+ body.lib .thumb{height:140px}
+ body.lib .banner,body.lib .bk{margin-left:28px;margin-right:28px}
+ body.lib>nav,body.lib nav{max-width:1320px}
+}
+@media (min-width:1100px){body.lib .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}body.lib .thumb{height:160px}}
 </style></head><body>
 <div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -640,7 +655,7 @@ async function loadExamples(){toast('Loading examples…');var n=0;var list=exam
 
 /* ---------- render + events ---------- */
 var OV='';
-function render(){var rt=route(),h='';document.body.classList.remove('cooking');document.body.classList.toggle('rp',rt.name==='recipe');if(rt.name!=='cook')wakeOff();
+function render(){var rt=route(),h='';document.body.classList.remove('cooking');document.body.classList.toggle('rp',rt.name==='recipe');document.body.classList.toggle('lib',rt.name!=='recipe'&&rt.name!=='cook'&&rt.name!=='grocery'&&rt.name!=='settings'&&rt.name!=='import'&&rt.name!=='add'&&rt.name!=='edit');if(rt.name!=='cook')wakeOff();
  if(rt.name==='recipe')h=recipeView(rt.arg);else if(rt.name==='cook'){h=cookView(rt.arg,rt.p);document.body.classList.add('cooking')}else if(rt.name==='grocery')h=groceryView();else if(rt.name==='settings')h=settingsView();else if(rt.name==='import')h=importView();else if(rt.name==='add')h=addView(rt.arg||'link');else if(rt.name==='edit')h=editView(rt.arg);else h=library();
  if(OV==='menu'&&rt.name==='recipe')h+=menuSheet(byId(rt.arg));else if(OV==='log'&&rt.name==='recipe')h+=logSheet();else if(OV==='pick'&&rt.name==='grocery')h+=pickSheet();else if(OV&&OV.indexOf('zoom:')===0)h+='<div class="zoom" data-act="close"><img src="'+IMG[OV.slice(5)]+'" alt=""></div>';
  $('#app').innerHTML=h;if(rt.name==='settings')storageLine();if(rt.name==='cook')wakeOn().then(function(ok){var p=$('#wakePill');if(p&&!ok)p.textContent='Screen may dim'})}
