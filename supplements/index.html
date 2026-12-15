@@ -63,7 +63,7 @@ input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;b
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw.on{box-shadow:0 0 0 2px var(--ink)}
 .em{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:20px;display:flex;align-items:center;justify-content:center}.em.on{border:2px solid var(--acc);background:var(--acc2)}
-.ico .ico-svg,.em .ico-svg{width:1em;height:1em;display:block;flex:none}
+.ico .ico-svg,.em .ico-svg,.empty .ico-svg{width:1em;height:1em;display:block;flex:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));background:#2b3531;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:14px;align-items:center;z-index:20;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:92%}
 .toast button{color:#9fe0c6;font-weight:700;padding:4px 8px}
 .empty{text-align:center;padding:28px 12px;color:var(--mut)}
@@ -152,6 +152,9 @@ header h1{color:#111}
 <linearGradient id="i-cap-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3f6fa"/><stop offset="1" stop-color="#dbe2ea"/></linearGradient>
 <clipPath id="i-cap-c"><path d="M6 9.5H26A6.5 6.5 0 0 1 26 22.5H6A6.5 6.5 0 0 1 6 9.5Z"/></clipPath>
 <g id="i-cap"><g transform="rotate(-45 16 16)"><path d="M6 9.5H26A6.5 6.5 0 0 1 26 22.5H6A6.5 6.5 0 0 1 6 9.5Z" fill="url(#i-cap-w)"/><rect x="0" y="0" width="16" height="32" fill="url(#i-cap-b)" clip-path="url(#i-cap-c)"/><path d="M6 9.5H26A6.5 6.5 0 0 1 26 22.5H6A6.5 6.5 0 0 1 6 9.5Z" fill="none" stroke="#7b8aa0" stroke-width="1.1"/><path d="M9 12.2C11.5 11.4 16 11.3 20 11.8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></g></g>
+<linearGradient id="i-pink-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset=".5" stop-color="#f9b4dc"/><stop offset="1" stop-color="#f9a8d4"/></linearGradient>
+<linearGradient id="i-pink-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fdf2f8"/><stop offset="1" stop-color="#fce7f3"/></linearGradient>
+<g id="i-pink"><g transform="rotate(-45 16 16)"><path d="M6 9.5H26A6.5 6.5 0 0 1 26 22.5H6A6.5 6.5 0 0 1 6 9.5Z" fill="url(#i-pink-w)"/><rect x="0" y="0" width="16" height="32" fill="url(#i-pink-p)" clip-path="url(#i-cap-c)"/><path d="M6 9.5H26A6.5 6.5 0 0 1 26 22.5H6A6.5 6.5 0 0 1 6 9.5Z" fill="none" stroke="#e889b5" stroke-width="1.1"/><path d="M9 12.2C11.5 11.4 16 11.3 20 11.8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></g></g>
 <linearGradient id="i-rt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#faf7f0"/><stop offset=".55" stop-color="#f6f2e9"/><stop offset="1" stop-color="#f3efe6"/></linearGradient>
 <g id="i-rt"><ellipse cx="16" cy="17.6" rx="11" ry="9.8" fill="#cfc6b6"/><ellipse cx="16" cy="15.6" rx="11" ry="9.8" fill="url(#i-rt-g)" stroke="#a89f90" stroke-width="1.1"/><path d="M8.2 15.6H23.8" stroke="#a89f90" stroke-width="1.1" stroke-linecap="round" opacity=".75"/><path d="M8.6 11.8C10.6 9.2 13.6 8.2 16.2 8.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6"/></g>
 <linearGradient id="i-sq-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset=".55" stop-color="#a9cffd"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
@@ -207,7 +210,7 @@ const ICON_GONE=["🩹","🟡","🌿","💧","🍊","🫚"];
 const formGlyph=f=>f==="suppository"?"supp":f==="patch"?"patch":"";
 const iconOf=p=>{let ic=p&&p.icon;if(ICON_GONE.includes(ic))ic="💊";const g=formGlyph(p&&p.form);return (g&&(ic==="💊"||!ic))?g:(ic||"💊")};
 function normalizeIcons(s){for(const p of (s&&s.supps)||[]){if(ICON_GONE.includes(p.icon))p.icon="💊";const g=formGlyph(p.form);if(g&&(p.icon==="💊"||!p.icon))p.icon=g}return s}
-const ICO_SVG={supp:"i-supp",patch:"i-patch",capsule2:"i-cap",roundtab:"i-rt",squaretab:"i-sq"};
+const ICO_SVG={supp:"i-supp",patch:"i-patch",capsule2:"i-cap",roundtab:"i-rt",squaretab:"i-sq","💊":"i-pink"};
 const iconHTML=ic=>ICO_SVG[ic]?`<svg class="ico-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#${ICO_SVG[ic]}"/></svg>`:esc(ic);
 const UNITS=["mg","mcg","IU","g","mL","capsule","tablet","softgel","gummy","drop","scoop","patch","suppository"];
 const fw=f=>(f==="subq"||f==="IM")?"injection":f;
@@ -273,7 +276,7 @@ function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today
  const low=S.supps.filter(p=>active(p)&&daysLeft(p)!=null&&daysLeft(p)<=7); if(low.length) ban+=`<div class="banner"><span>📦 Running low: ${low.map(p=>esc(p.name)+" ("+daysLeft(p)+"d)").join(", ")}</span><button class="btn sm" data-go="supply">Supply</button></div>`;
  if(isToday) ban+=backupBannerHtml();
  $("#banners").innerHTML=ban;
- if(!S.supps.length){ $("#todayList").innerHTML=`<div class="card empty"><div style="font-size:40px">💊</div><p><b>No supplements yet</b><br>Add what you take, or try the sample list to look around.</p><p><button class="btn pri" data-add>Add a supplement</button></p><p><button class="btn" id="sampleBtn">Try sample</button></p></div>`; return; }
+ if(!S.supps.length){ $("#todayList").innerHTML=`<div class="card empty"><div style="font-size:40px;display:flex;justify-content:center">${iconHTML("💊")}</div><p><b>No supplements yet</b><br>Add what you take, or try the sample list to look around.</p><p><button class="btn pri" data-add>Add a supplement</button></p><p><button class="btn" id="sampleBtn">Try sample</button></p></div>`; return; }
  const total=doses.length, taken=doses.filter(x=>status(date,x.key)==="taken").length, skipped=doses.filter(x=>status(date,x.key)==="skipped").length;
  const pct=total?taken/total:0, C=2*Math.PI*26;
  let html=`<div class="card ring"><svg width="66" height="66" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#e3eaf1" stroke-width="7"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#rg)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="#23302b">${Math.round(pct*100)}%</text></svg><div><b>${total?(fut?total+" dose"+(total==1?"":"s")+" scheduled":taken+" of "+total+" taken"):"Nothing scheduled"}</b><br><span class="muted">${skipped?skipped+" skipped · ":""}${overallStreak()} day streak 🔥</span></div></div>`;
