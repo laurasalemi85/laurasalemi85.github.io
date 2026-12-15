@@ -140,6 +140,20 @@ header h1{color:#111}
 .feel-card .slot-h{cursor:pointer}
 .banner .ban-ico{flex:none;width:22px;height:22px}
 .chart-tog{display:flex;gap:6px}
+/* reorder */
+.slot-acts{display:flex;align-items:center;gap:6px}
+.btn.reo{background:#eef1f5;color:#1d4ed8;padding:5px 10px;font-size:12px}
+.btn.reo.done{background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff}
+.card.reord{box-shadow:0 0 0 2px #bfdbfe,0 6px 18px rgba(15,23,42,.06)}
+.card.reord .slot-h{margin-bottom:4px}
+.reo-hint{font-size:12px;color:var(--mut);margin:0 0 2px}
+.drag{width:30px;height:34px;border-radius:9px;background:#eef1f5;color:#1d4ed8;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.ordbtns{display:flex;flex-direction:column;gap:3px;flex:none}
+.ordbtns button{width:30px;height:20px;border-radius:7px;background:#e6f6fb;color:#1d4ed8;font-size:11px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ordbtns button:disabled{opacity:.3}
+.item.dragging{background:#fff;border-radius:12px;box-shadow:0 8px 20px rgba(29,78,216,.18);position:relative;z-index:3;border-top-color:transparent}
+.reord .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.dragging-row{overflow:hidden}
 </style>
 <script>window.__ringGrad=1</script></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -227,7 +241,7 @@ const today=()=>ymd(new Date());
 // ---- storage ----
 const KEY="supps.v1";
 let S=load();
-function blank(){return{supps:[],log:{},feel:{},slotTimes:{morning:"08:00",lunch:"12:30",evening:"18:30",bedtime:"22:00"},sample:false,lastBackup:"",backupRemind:true,backupDismissed:""}}
+function blank(){return{supps:[],log:{},feel:{},slotTimes:{morning:"08:00",lunch:"12:30",evening:"18:30",bedtime:"22:00"},sample:false,lastBackup:"",backupRemind:true,backupDismissed:"",slotOrder:{}}}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.supps))return normalizeIcons(Object.assign(blank(),x))}catch(e){}return blank()}
 let saveWarned=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast("Couldn't save (private browsing?). Changes last until you close the app.")}}}
@@ -238,7 +252,17 @@ const active=p=>!p.paused&&!ended(p);
 function isDue(p,date){ if(p.paused) return false; if(p.end&&date>p.end) return false; const st=p.schedule.start||p.created||date; if(date<st) return false;
  const sc=p.schedule; if(sc.type==="weekdays") return (sc.days||[]).includes(parse(date).getDay());
  if(sc.type==="interval") return diffD(st,date)%Math.max(1,sc.every||1)===0; return true; }
-function dosesOn(date){ const out=[]; for(const p of S.supps) if(isDue(p,date)) for(const t of p.times) out.push({p,slot:t,key:p.id+"|"+t}); return out; }
+function dosesOn(date){ const out=[]; for(const p of S.supps) if(isDue(p,date)) for(const t of p.times) out.push({p,slot:t,key:p.id+"|"+t}); return SLOTS.flatMap(([k])=>sortSlot(out.filter(x=>x.slot===k),k,x=>x.p.id)); }
+// ---- per-slot order ----
+// S.slotOrder = { slot: [suppId, ...] }. Items missing from the list keep their added order and go after the ordered ones (bottom).
+function slotOrderOf(slot){ const o=S.slotOrder&&S.slotOrder[slot]; return Array.isArray(o)?o:[]; }
+function slotRank(slot,id){ const i=slotOrderOf(slot).indexOf(id); return i<0?Infinity:i; }
+function sortSlot(list,slot,idOf){ return list.map((x,i)=>({x,i,r:slotRank(slot,idOf(x))})).sort((a,b)=>(a.r===b.r?0:a.r<b.r?-1:1)||a.i-b.i).map(o=>o.x); }
+function suppsInSlot(slot){ return sortSlot(S.supps.filter(p=>active(p)&&p.times.includes(slot)),slot,p=>p.id); }
+function saveSlotOrder(slot,ids){ if(!S.slotOrder||typeof S.slotOrder!=="object"||Array.isArray(S.slotOrder)) S.slotOrder={}; S.slotOrder[slot]=ids; save(); }
+// Apply a new order of the visible rows, keeping supplements not shown today in their places.
+function applyVisibleOrder(slot,visIds){ const all=sortSlot(S.supps.filter(p=>p.times.includes(slot)),slot,p=>p.id).map(p=>p.id); const vis=new Set(visIds); let i=0;
+ const next=all.map(id=>vis.has(id)&&i<visIds.length?visIds[i++]:id); for(const id of visIds) if(!next.includes(id)) next.push(id); saveSlotOrder(slot,next); }
 const status=(date,key)=>{const l=S.log[date];return l&&l[key]?l[key].s:null};
 function perDay(p){ const n=p.times.length, sc=p.schedule; return sc.type==="weekdays"?n*(sc.days||[]).length/7:sc.type==="interval"?n/Math.max(1,sc.every||1):n; }
 function daysLeft(p){ if(p.stock==null||p.stock==="") return null; const r=perDay(p)*(p.perDose||1); return r>0?Math.floor(p.stock/r):null; }
@@ -262,7 +286,7 @@ function setStatus(date,list,s){ // list of {p,key}; returns undo
 }
 function checkLow(list){ const low=list.map(x=>x.p).filter((p,i,a)=>a.indexOf(p)===i).filter(p=>{const d=daysLeft(p);return d!=null&&d<=7}); return low.length?" · "+low.map(p=>p.name).join(", ")+" running low":""; }
 // ---- Today ----
-let VIEWDATE=null; const EXP=new Set();
+let VIEWDATE=null; const EXP=new Set(); let REORDER=null, DRAG=null;
 function slotMins(slot){const [h,m]=(S.slotTimes[slot]||"08:00").split(":").map(Number);return h*60+m}
 function render(){ renderToday(); if(!$("#v-stats").classList.contains("hide")) renderStats(); if(!$("#v-supply").classList.contains("hide")) renderSupply(); }
 function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today();
@@ -281,17 +305,27 @@ function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today
  const pct=total?taken/total:0, C=2*Math.PI*26;
  let html=`<div class="card ring"><svg width="66" height="66" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#e3eaf1" stroke-width="7"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#rg)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="#23302b">${Math.round(pct*100)}%</text></svg><div><b>${total?(fut?total+" dose"+(total==1?"":"s")+" scheduled":taken+" of "+total+" taken"):"Nothing scheduled"}</b><br><span class="muted">${skipped?skipped+" skipped · ":""}${overallStreak()} day streak 🔥</span></div></div>`;
  if(!total) html+=`<div class="card empty">Rest day, nothing is scheduled.</div>`;
- for(const [k,n,ic] of SLOTS){ const g=doses.filter(x=>x.slot===k); if(!g.length) continue; const pending=g.filter(x=>!status(date,x.key));
-  const done=!pending.length, col=done&&!EXP.has(date+k);
-  html+=`<div class="card ${col?"col":""}" data-slot="${k}"><div class="slot-h" ${done?`data-toggle="${k}"`:""}><div><b>${ic} ${n}</b><small>${esc(S.slotTimes[k])}</small></div>${pending.length?`<button class="btn sm" data-takeall="${k}">Take all (${pending.length})</button>`:`<span class="muted">✓ Done${col?` (${g.length}) ▾`:" ▴"}</span>`}</div>`;
-  for(const x of g){ const st=status(date,x.key), p=x.p;
-   html+=`<div class="item ${st?"done":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)}</b><small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button></div>`; }
+ for(const [k,n,ic] of SLOTS){ const g=sortSlot(doses.filter(x=>x.slot===k),k,x=>x.p.id); if(!g.length) continue; const pending=g.filter(x=>!status(date,x.key));
+  const reo=REORDER===k;
+  const done=!pending.length, col=done&&!EXP.has(date+k)&&!reo;
+  const reoBtn=g.length>1||reo?`<button class="btn sm reo ${reo?"done":""}" ${reo?`data-reorderdone="1"`:`data-reorder="${k}"`}>${reo?"Done":"Reorder"}</button>`:"";
+  html+=`<div class="card ${col?"col":""} ${reo?"reord":""}" data-slot="${k}"><div class="slot-h" ${done&&!reo?`data-toggle="${k}"`:""}><div><b>${ic} ${n}</b><small>${esc(S.slotTimes[k])}</small></div><div class="slot-acts">${reoBtn}${reo?"":pending.length?`<button class="btn sm" data-takeall="${k}">Take all (${pending.length})</button>`:`<span class="muted">✓ Done${col?` (${g.length}) ▾`:" ▴"}</span>`}</div></div>`;
+  if(reo) html+=`<p class="reo-hint">Drag ≡ or use the arrows to set the order you take them. Tap Done when finished.</p>`;
+  g.forEach((x,i)=>{ const st=status(date,x.key), p=x.p;
+   if(reo){ html+=`<div class="item" data-rid="${p.id}"><button type="button" class="drag" data-drag="${k}" aria-label="Drag ${esc(p.name)}">≡</button><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid"><b>${esc(p.name)}</b><small>${esc(doseText(p))}</small></div><div class="ordbtns"><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="-1" ${i===0?"disabled":""} aria-label="Move ${esc(p.name)} up">▲</button><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="1" ${i===g.length-1?"disabled":""} aria-label="Move ${esc(p.name)} down">▼</button></div></div>`; return; }
+   html+=`<div class="item ${st?"done":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)}</b><small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button></div>`; });
   html+=`</div>`; }
  html+=feelCardHtml(date,fut);
  $("#todayList").innerHTML=html; }
 document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-edit],[data-go],[data-toggle],[data-day],[data-pip],[data-cal],[data-chart],[data-feeltoggle]"); if(!t) return; const date=VIEWDATE||today();
+ if(t.dataset.reorder){ REORDER=t.dataset.reorder; renderToday(); return; }
+ if(t.dataset.reorderdone){ REORDER=null; renderToday(); return; }
+ if(t.dataset.move){ const slot=t.dataset.mslot, card=t.closest(".card"); const ids=[...card.querySelectorAll(".item[data-rid]")].map(el=>el.dataset.rid); const i=ids.indexOf(t.dataset.move), j=i+(+t.dataset.dir);
+  if(i<0||j<0||j>=ids.length) return; [ids[i],ids[j]]=[ids[j],ids[i]]; applyVisibleOrder(slot,ids); renderToday();
+  const again=document.querySelector(`.ordbtns button[data-move="${t.dataset.move}"][data-dir="${t.dataset.dir}"]`); if(again&&!again.disabled) again.focus({preventScroll:true}); return; }
+ if(t.dataset.drag) return;
  if(t.dataset.toggle){ const id=date+t.dataset.toggle; EXP.has(id)?EXP.delete(id):EXP.add(id); renderToday(); return; }
- if(t.dataset.go){ go(t.dataset.go); return; }
+ if(t.dataset.go){ if(t.dataset.go!=="today") REORDER=null; go(t.dataset.go); return; }
  if(t.hasAttribute("data-add")){ openEditor(null); return; }
  if(t.dataset.edit){ openEditor(S.supps.find(p=>p.id===t.dataset.edit)); return; }
  if(t.dataset.tap){ const x=dosesOn(date).find(x=>x.key===t.dataset.tap); if(!x) return; const st=status(date,x.key);
@@ -315,6 +349,27 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-ed
  if(t.dataset.restock){ const p=S.supps.find(p=>p.id===t.dataset.restock); const inp=$(`#rs-${p.id}`); const n=Math.round(+inp.value); if(!(n>0)){inp.focus();return} const old=p.stock; p.stock=(+p.stock||0)+n; save(); renderSupply(); renderToday(); toast(`Restocked ${p.name}: +${n}`,()=>{p.stock=old;save();renderSupply();renderToday()}); return; }
 });
 document.addEventListener("input",e=>{ if(e.target.id!=="feelNote") return; const date=VIEWDATE||today(); setFeel(date,"note",e.target.value); });
+// drag to reorder (pointer events; works with touch on iPhone)
+document.addEventListener("pointerdown",e=>{ const h=e.target.closest&&e.target.closest("[data-drag]"); if(!h||DRAG) return; if(e.pointerType==="mouse"&&e.button!==0) return;
+ const item=h.closest(".item[data-rid]"), card=h.closest(".card"); if(!item||!card) return;
+ e.preventDefault();
+ DRAG={item,card,slot:h.dataset.drag,id:e.pointerId,y:e.clientY,moved:false};
+ item.classList.add("dragging"); document.body.classList.add("dragging-row");
+ try{h.setPointerCapture(e.pointerId)}catch(_){}
+});
+function dragPlace(y){ const {item,card}=DRAG; const rows=[...card.querySelectorAll(".item[data-rid]")].filter(r=>r!==item);
+ let before=null; for(const r of rows){ const b=r.getBoundingClientRect(); if(y<b.top+b.height/2){ before=r; break; } }
+ if(before){ if(item.nextElementSibling!==before) card.insertBefore(item,before); }
+ else if(rows.length&&rows[rows.length-1].nextElementSibling!==item) rows[rows.length-1].after(item); }
+document.addEventListener("pointermove",e=>{ if(!DRAG||e.pointerId!==DRAG.id) return; e.preventDefault();
+ if(Math.abs(e.clientY-DRAG.y)>3) DRAG.moved=true; dragPlace(e.clientY);
+ // auto-scroll near screen edges
+ const m=70; if(e.clientY<m) window.scrollBy(0,-8); else if(e.clientY>window.innerHeight-m) window.scrollBy(0,8); },{passive:false});
+function dragEnd(e){ if(!DRAG||(e&&e.pointerId!==DRAG.id)) return; const {item,card,slot}=DRAG; DRAG=null;
+ item.classList.remove("dragging"); document.body.classList.remove("dragging-row");
+ applyVisibleOrder(slot,[...card.querySelectorAll(".item[data-rid]")].map(el=>el.dataset.rid)); renderToday(); }
+document.addEventListener("pointerup",dragEnd); document.addEventListener("pointercancel",dragEnd);
+document.addEventListener("touchmove",e=>{ if(DRAG) e.preventDefault(); },{passive:false});
 // ---- streaks & stats ----
 function dayState(date){ const d=dosesOn(date); if(!d.length) return null; const tk=d.filter(x=>status(date,x.key)==="taken").length; return {n:d.length,tk}; }
 function overallStreak(){ let s=0, d=today(); const st0=dayState(d); if(!(st0&&st0.tk===st0.n)) d=addD(d,-1); for(let i=0;i<1000;i++,d=addD(d,-1)){ const st=dayState(d); if(st==null){ if(!S.supps.some(p=>(p.schedule.start||p.created)<=d)) break; continue; } if(st.tk===st.n) s++; else break; } return s; }
@@ -484,7 +539,7 @@ function renderSettings(){
  if(tg){ const on=S.backupRemind!==false; tg.classList.toggle("on",on); tg.setAttribute("aria-checked",on?"true":"false"); }
 }
 function icsEsc(s){return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
-function buildICS(slot){ const items=S.supps.filter(p=>active(p)&&p.times.includes(slot)); const [h,m]=S.slotTimes[slot].split(":");
+function buildICS(slot){ const items=suppsInSlot(slot); const [h,m]=S.slotTimes[slot].split(":");
  const d=today().replace(/-/g,""); const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
  const allDaily=items.every(p=>p.schedule.type==="daily"); const desc=items.map(p=>`• ${p.name} ${doseText(p)}${p.food==="with"?" (with food)":""} – ${schedText(p).split(" · ")[0]}`).join("\n")+(allDaily?"":"\n(Some items aren't daily – check the app for today's list.)");
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Daily Supplements//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",`UID:supps-${slot}-${Date.now()}@local`,`DTSTAMP:${stamp}`,`DTSTART:${d}T${h}${m}00`,`DURATION:PT10M`,"RRULE:FREQ=DAILY",
@@ -522,8 +577,8 @@ function loadSample(){ const t=today(), st=addD(t,-75);
 function go(v){ ["today","stats","supply","settings"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v)); $$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v)); window.scrollTo(0,0);
  if(v==="today") renderToday(); if(v==="stats") renderStats(); if(v==="supply") renderSupply(); if(v==="settings") renderSettings(); }
 // refresh at slot boundaries / day change
-let lastDay=today(); setInterval(()=>{ if(today()!==lastDay){lastDay=today();VIEWDATE=null} if(!$("#v-today").classList.contains("hide")&&$("#sheet").classList.contains("hide")) renderToday(); },60000);
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ S=load(); render(); } });
+let lastDay=today(); setInterval(()=>{ if(today()!==lastDay){lastDay=today();VIEWDATE=null} if(!DRAG&&!$("#v-today").classList.contains("hide")&&$("#sheet").classList.contains("hide")) renderToday(); },60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!DRAG){ S=load(); render(); } });
 renderToday(); renderSettings();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) {const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update()})}).catch(()=>{});let done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}})}
 </script></body></html>
