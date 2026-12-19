@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Labs">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Labs</title>
+<style>
+:root{
+  --blue:#2563eb;
+  --blue-d:#1e3a8a;
+  --blue-m:#3b82f6;
+  --tint:#eff6ff;
+  --tint2:#dbeafe;
+  --band:#eaf2ff;
+  --band-line:#93c5fd;
+  --ink:#0f172a;
+  --ink2:#334155;
+  --mute:#64748b;
+  --line:#e6eaf0;
+  --soft:#f6f8fb;
+  --bg:#ffffff;
+  --danger:#dc2626;
+  --danger-bg:#fef2f2;
+  --danger-bd:#fecaca;
+  --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+.app{max-width:760px;margin:0 auto}
+
+/* Sticky top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px 12px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title-wrap h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.6px;color:var(--ink);line-height:1.1}
+.title-wrap .sub{font-size:12.5px;color:var(--mute);margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:8px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;transition:opacity .12s,background .12s}
+.btn:active{opacity:.8}
+.btn-pri{background:var(--blue);color:#fff}
+.btn-soft{background:var(--tint);color:var(--blue)}
+.btn-ghost{background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bd)}
+.btn-sm{padding:6px 10px;font-size:12.5px;border-radius:9px}
+.btn-full{width:100%;padding:12px 16px;font-size:15px}
+
+/* Search & Filters */
+.controls{margin-top:11px;display:flex;flex-direction:column;gap:9px}
+.search{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:9px 12px}
+.search:focus-within{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.search svg{flex:none;color:var(--mute)}
+.search input{border:0;background:none;outline:0;flex:1;min-width:0;font-size:15px;color:var(--ink)}
+.search .clear-btn{color:var(--mute);padding:2px 5px;font-size:16px;line-height:1;border-radius:6px}
+
+.pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
+.pill .cnt{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#fff;color:var(--mute)}
+.pill.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pill.active .cnt{background:rgba(255,255,255,.22);color:#fff}
+.pill.danger.active{background:var(--danger);border-color:var(--danger);color:#fff}
+.pill.danger .cnt{color:var(--danger);background:var(--danger-bg)}
+.pill.danger.active .cnt{background:rgba(255,255,255,.22);color:#fff}
+
+.bucket-bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:10px 16px 4px}
+.bucket-bar::-webkit-scrollbar{display:none}
+.bchip{flex:none;padding:6px 11px;border-radius:10px;font-size:12.5px;font-weight:600;background:#fff;color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.bchip.active{background:var(--tint);color:var(--blue);border-color:var(--tint2)}
+
+/* Main content */
+.main{padding:8px 16px 24px}
+
+/* Empty State */
+.empty{margin:28px 0;padding:28px 22px;background:#fff;border:1px solid var(--line);border-radius:22px;text-align:center;box-shadow:0 4px 18px rgba(15,23,42,.04)}
+.empty-icon{width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:var(--tint);color:var(--blue);display:flex;align-items:center;justify-content:center}
+.empty h2{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.3px}
+.empty p{margin:0 auto 18px;max-width:340px;font-size:14px;color:var(--mute);line-height:1.5}
+.empty-actions{display:flex;flex-direction:column;gap:10px;max-width:290px;margin:0 auto}
+.privacy-note{margin-top:16px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:12.5px;color:var(--mute);line-height:1.45}
+
+/* Bucket Section */
+.bucket{margin-top:16px}
+.bucket-hd{width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 4px;text-align:left}
+.bucket-title{display:flex;align-items:center;gap:8px;min-width:0}
+.bucket-title h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bucket-meta{display:flex;align-items:center;gap:6px;flex:none}
+.b-count{font-size:12px;font-weight:600;color:var(--mute);background:var(--soft);padding:2px 8px;border-radius:999px}
+.b-alert{font-size:11.5px;font-weight:700;color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-bd);padding:2px 7px;border-radius:999px}
+.chev{color:var(--mute);transition:transform .16s ease}
+.bucket.collapsed .chev{transform:rotate(-90deg)}
+.bucket.collapsed .bucket-body{display:none}
+
+.cards{display:grid;grid-template-columns:1fr;gap:12px;margin-top:6px}
+@media(min-width:680px){.cards{grid-template-columns:1fr 1fr}}
+
+/* Lab Card */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;box-shadow:0 1px 3px rgba(15,23,42,.03)}
+.card.out{border-color:#fca5a5}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lab-name{font-size:15.5px;font-weight:700;color:var(--ink);letter-spacing:-.2px;line-height:1.25}
+.badge{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge-ok{background:var(--tint);color:var(--blue)}
+.badge-out{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-bd)}
+
+.val-row{margin-top:5px;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.val-main{font-size:19px;font-weight:800;letter-spacing:-.4px;color:var(--ink)}
+.val-main.out{color:var(--danger)}
+.val-sub{font-size:12.5px;color:var(--mute)}
+.ref-line{margin-top:2px;font-size:12px;color:var(--mute)}
+
+/* Chart */
+.chart-wrap{margin-top:8px}
+.chart-wrap svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* Card footer & expandable history */
+.card-foot{margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hist-toggle{font-size:12.5px;font-weight:600;color:var(--blue);padding:4px 0;display:inline-flex;align-items:center;gap:4px}
+.quick-add{font-size:12.5px;font-weight:600;color:var(--mute);padding:4px 8px;border-radius:8px;background:var(--soft)}
+.quick-add:hover{color:var(--blue);background:var(--tint)}
+
+.hist-list{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:6px}
+.hist-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px;background:var(--soft);font-size:12.5px}
+.hist-left{min-width:0}
+.hist-val{font-weight:700;color:var(--ink)}
+.hist-val.out{color:var(--danger)}
+.hist-meta{color:var(--mute);font-size:11.5px;margin-top:1px}
+.hist-note{color:var(--ink2);font-size:11.5px;margin-top:2px;font-style:italic}
+.hist-acts{display:flex;gap:4px;flex:none}
+.icon-btn{padding:5px 7px;border-radius:8px;font-size:12px;font-weight:600;color:var(--ink2);background:#fff;border:1px solid var(--line)}
+.icon-btn.del{color:var(--danger)}
+
+/* Text-only results list */
+.text-group{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.text-item{padding:11px 14px;border-bottom:1px solid #f1f5f9;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.text-item:last-child{border-bottom:0}
+.text-item-l{min-width:0}
+.text-lab{font-size:14px;font-weight:700;color:var(--ink)}
+.text-meta{font-size:12px;color:var(--mute);margin-top:2px}
+.text-item-r{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.text-val{font-size:14px;font-weight:700;color:var(--ink)}
+
+/* No matches */
+.nomatch{text-align:center;padding:36px 16px;color:var(--mute);font-size:14px}
+
+/* Modal / Bottom Sheet */
+.backdrop{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.38);backdrop-filter:blur(2px);display:none;align-items:flex-end;justify-content:center}
+.backdrop.open{display:flex}
+@media(min-width:600px){.backdrop{align-items:center;padding:20px}}
+.sheet{width:100%;max-width:480px;max-height:90vh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(15,23,42,.15)}
+@media(min-width:600px){.sheet{border-radius:22px;padding:22px}}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sheet-hd h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.3px}
+.close-x{width:32px;height:32px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:18px;display:flex;align-items:center;justify-content:center}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:14px}
+.seg button{padding:8px 10px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mute)}
+.seg button.active{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:15px;color:var(--ink);outline:0}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:var(--mute);margin-top:4px}
+
+.backup-card{padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft);margin-bottom:10px}
+.backup-card h4{margin:0 0 4px;font-size:14.5px;font-weight:700}
+.backup-card p{margin:0 0 10px;font-size:12.5px;color:var(--mute);line-height:1.45}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;white-space:nowrap;box-shadow:0 6px 20px rgba(15,23,42,.2)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "labs_tracker_v1";
+  const BUCKET_ORDER = [
+    "CBC", "CMP", "Liver", "Lipids", "Insulin", "Iron", "Thyroid",
+    "Inflammation", "Vitamins/Nutrients", "Lead", "Endocrine", "Immunology",
+    "Anticardiolipin Ab, IgG/M, Qn", "Beta-2 Glycoprotein I Ab, G, A, M",
+    "Lupus Anticoagulant Profile", "Antibody Screen", "ABO Grouping and Rho(D) Typing",
+    "HCV Antibody RXF to Quant PCR", "RPR, Rfx Qn RPR/Confirm TP", "InBody", "DEXA"
+  ];
+  const ABNORMAL_FLAGS = new Set(["Abnormal", "Osteopenia", "Osteoporosis", "Positive", "Detected"]);
+
+  let state = {
+    records: loadRecords(),
+    query: "",
+    mode: "all", // all | latest | any
+    bucket: "All",
+    collapsed: {},
+    expandedHist: {},
+    selectedPt: {}, // key -> point index
+    modal: null, // null | "add" | "backup"
+    editId: null,
+    addMode: "existing", // existing | new
+    importMode: "merge", // merge | replace
+  };
+
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveRecords() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+    } catch (e) {
+      toast("Could not save to device storage");
+    }
+  }
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function statusOf(r) {
+    const f = (r.flag || "").trim();
+    if (f === "High" || f === "H") return "high";
+    if (f === "Low" || f === "L") return "low";
+    if (ABNORMAL_FLAGS.has(f)) return "abnormal";
+    if (f !== "") return "ok";
+    if (r.value === null || r.value === undefined || Number.isNaN(r.value)) return "ok";
+    if (r.refHigh !== null && r.refHigh !== undefined && r.value > r.refHigh) return "high";
+    if (r.refLow !== null && r.refLow !== undefined && r.value < r.refLow) return "low";
+    return "ok";
+  }
+
+  function flagLabel(r) {
+    if (r.flag && r.flag.trim() !== "") return r.flag.trim();
+    const s = statusOf(r);
+    return s === "high" ? "High" : s === "low" ? "Low" : "In Range";
+  }
+
+  function fmtNum(v) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "";
+    if (Number.isInteger(v)) return String(v);
+    return String(Number(v.toPrecision(4)));
+  }
+
+  function valueOf(r) {
+    if (r.valueText && r.valueText.trim() !== "") return r.valueText.trim();
+    return r.value === null || r.value === undefined ? "" : fmtNum(r.value);
+  }
+
+  function withUnit(s, unit) {
+    return unit && s ? s + " " + unit : s;
+  }
+
+  function rangeOf(r) {
+    if (r.refText && r.refText.trim() !== "") return r.refText.trim();
+    if (r.refLow !== null && r.refHigh !== null) return fmtNum(r.refLow) + "-" + fmtNum(r.refHigh);
+    if (r.refHigh !== null) return "<" + fmtNum(r.refHigh);
+    if (r.refLow !== null) return ">" + fmtNum(r.refLow);
+    return "";
+  }
+
+  function fmtDate(d) {
+    if (!d) return "";
+    const t = new Date(d + "T00:00:00Z");
+    if (Number.isNaN(t.getTime())) return d;
+    return t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+
+  function fmtMonth(ms) {
+    return new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  }
+
+  function bucketRank(b) {
+    const i = BUCKET_ORDER.indexOf(b);
+    return i === -1 ? BUCKET_ORDER.length : i;
+  }
+
+  function buildGroups(records) {
+    const map = new Map();
+    for (const r of records) {
+      const k = r.bucket + "||" + r.lab;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(r);
+    }
+    const groups = [];
+    for (const [key, recs] of map.entries()) {
+      const sorted = [...recs].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const latest = sorted[sorted.length - 1];
+      groups.push({
+        key,
+        bucket: latest.bucket,
+        lab: latest.lab,
+        recs: sorted,
+        numeric: sorted.filter(r => r.value !== null && r.value !== undefined && !Number.isNaN(r.value)),
+        text: sorted.filter(r => r.value === null || r.value === undefined || Number.isNaN(r.value)),
+        latest,
+        latestOut: statusOf(latest) !== "ok",
+        anyOut: sorted.some(r => statusOf(r) !== "ok"),
+      });
+    }
+    groups.sort((a, b) =>
+      bucketRank(a.bucket) - bucketRank(b.bucket) ||
+      a.bucket.localeCompare(b.bucket) ||
+      a.lab.localeCompare(b.lab)
+    );
+    return groups;
+  }
+
+  function niceTicks(lo, hi) {
+    const rough = (hi - lo) / 4;
+    if (!(rough > 0)) return { ticks: [lo], decimals: 2 };
+    const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    const norm = rough / mag;
+    const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+    const decimals = Math.max(0, -Math.floor(Math.log10(step)));
+    const ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) {
+      ticks.push(Number(v.toFixed(decimals)));
+    }
+    return { ticks, decimals };
+  }
+
+  function renderTrendSvg(g, activeIdx) {
+    const pts = g.numeric;
+    const W = 540, H = 205, L = 48, R = 16, T = 22, B = 28;
+    const x0 = L + 16, x1 = W - R - 16;
+    const times = pts.map(r => Date.parse(r.date + "T00:00:00Z"));
+    const tMin = Math.min(...times), tMax = Math.max(...times);
+    const xs = times.map(t => tMax === tMin ? (x0 + x1) / 2 : x0 + ((t - tMin) / (tMax - tMin)) * (x1 - x0));
+
+    const vals = [];
+    for (const r of pts) {
+      if (r.value !== null) vals.push(r.value);
+      if (r.refLow !== null && r.refLow !== undefined) vals.push(r.refLow);
+      if (r.refHigh !== null && r.refHigh !== undefined) vals.push(r.refHigh);
+    }
+    const vMin = Math.min(...vals), vMax = Math.max(...vals);
+    const span = vMax - vMin;
+    const pad = span > 0 ? span * 0.15 : Math.abs(vMax) * 0.2 || 1;
+    let lo = vMin - pad;
+    const hi = vMax + pad;
+    if (vMin >= 0 && lo < 0) lo = 0;
+
+    const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const { ticks, decimals } = niceTicks(lo, hi);
+    const plotTop = T, plotBottom = H - B;
+
+    const segs = pts.map((r, i) => {
+      const xi = xs[i];
+      const left = i === 0 ? L : (xs[i - 1] + xi) / 2;
+      const right = i === pts.length - 1 ? W - R : (xi + xs[i + 1]) / 2;
+      return { left, right, r };
+    });
+
+    const uniqueTimes = Array.from(new Set(times));
+    const xTicks = uniqueTimes.length <= 4
+      ? uniqueTimes
+      : [0, 1, 2, 3].map(k => tMin + ((tMax - tMin) * k) / 3);
+    const xOf = t => tMax === tMin ? (x0 + x1) / 2 : x0 + ((t - tMin) / (tMax - tMin)) * (x1 - x0);
+    const showLabels = pts.length <= 6;
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(g.lab) + ' trend">';
+
+    // Reference range bands first (behind gridlines and points)
+    for (const s of segs) {
+      const r = s.r;
+      if (r.refLow === null && r.refHigh === null) continue;
+      if (r.refLow === undefined && r.refHigh === undefined) continue;
+      const top = r.refHigh !== null && r.refHigh !== undefined ? Math.max(plotTop, y(r.refHigh)) : plotTop;
+      const bottom = r.refLow !== null && r.refLow !== undefined ? Math.min(plotBottom, y(r.refLow)) : plotBottom;
+      const w = Math.max(0, s.right - s.left);
+      const h = Math.max(0, bottom - top);
+      svg += '<rect x="' + s.left.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#eaf2ff" rx="2"/>';
+      if (r.refHigh !== null && r.refHigh !== undefined) {
+        svg += '<line x1="' + s.left.toFixed(1) + '" x2="' + s.right.toFixed(1) + '" y1="' + y(r.refHigh).toFixed(1) + '" y2="' + y(r.refHigh).toFixed(1) + '" stroke="#93c5fd" stroke-dasharray="4 3" stroke-width="1.1"/>';
+      }
+      if (r.refLow !== null && r.refLow !== undefined && r.refLow > lo) {
+        svg += '<line x1="' + s.left.toFixed(1) + '" x2="' + s.right.toFixed(1) + '" y1="' + y(r.refLow).toFixed(1) + '" y2="' + y(r.refLow).toFixed(1) + '" stroke="#93c5fd" stroke-dasharray="4 3" stroke-width="1.1"/>';
+      }
+    }
+
+    // Horizontal gridlines & Y ticks
+    for (const t of ticks) {
+      const yt = y(t).toFixed(1);
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yt + '" y2="' + yt + '" stroke="#e8edf5" stroke-width="1"/>';
+      svg += '<text x="' + (L - 7) + '" y="' + (Number(yt) + 4) + '" text-anchor="end" fill="#64748b" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,sans-serif">' + t.toFixed(decimals) + '</text>';
+    }
+
+    // Polyline
+    if (pts.length > 1) {
+      const pStr = pts.map((r, i) => xs[i].toFixed(1) + "," + y(r.value).toFixed(1)).join(" ");
+      svg += '<polyline points="' + pStr + '" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+
+    // Data points
+    pts.forEach((r, i) => {
+      const cx = xs[i], cy = y(r.value);
+      const out = statusOf(r) !== "ok";
+      const vt = r.valueText || "";
+      const censored = vt.startsWith("<") || vt.startsWith(">");
+      const color = out ? "#dc2626" : "#2563eb";
+      const active = activeIdx === i;
+      const rad = active ? 7 : out ? 5.5 : 4.8;
+
+      svg += '<g class="pt-hit" data-select-key="' + esc(g.key) + '" data-select-idx="' + i + '" style="cursor:pointer">';
+      svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="16" fill="transparent"/>';
+      if (active) {
+        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="11" fill="' + (out ? "rgba(220,38,38,.14)" : "rgba(37,99,235,.14)") + '"/>';
+      }
+      svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rad + '" fill="' + (censored ? "#ffffff" : color) + '" stroke="' + (censored || active ? color : "#ffffff") + '" stroke-width="' + (censored ? 2.2 : 1.8) + '"/>';
+      if (showLabels || active) {
+        const lbl = vt.startsWith("BMD") ? fmtNum(r.value) : valueOf(r);
+        svg += '<text x="' + cx.toFixed(1) + '" y="' + (cy - 10).toFixed(1) + '" text-anchor="middle" fill="' + (out ? "#dc2626" : "#334155") + '" font-size="11.5" font-weight="' + (active ? "700" : "600") + '" font-family="-apple-system,BlinkMacSystemFont,sans-serif">' + esc(lbl) + '</text>';
+      }
+      svg += '</g>';
+    });
+
+    // X ticks
+    xTicks.forEach((t, i) => {
+      const anchor = xTicks.length > 1 && i === 0 ? "start" : (xTicks.length > 1 && i === xTicks.length - 1 ? "end" : "middle");
+      const label = uniqueTimes.length <= 3 ? fmtDate(new Date(t).toISOString().slice(0, 10)) : fmtMonth(t);
+      svg += '<text x="' + xOf(t).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" fill="#64748b" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,sans-serif">' + esc(label) + '</text>';
+    });
+
+    svg += '</svg>';
+    return svg;
+  }
+
+  function renderLabCard(g) {
+    const pts = g.numeric;
+    const sel = state.selectedPt[g.key];
+    const focusIdx = (sel !== undefined && sel >= 0 && sel < pts.length) ? sel : pts.length - 1;
+    const focus = pts[focusIdx];
+    const fStatus = statusOf(focus);
+    const out = fStatus !== "ok";
+    const anyRange = pts.some(r => r.refLow !== null || r.refHigh !== null);
+    const rangeVaries = new Set(pts.map(r => rangeOf(r))).size > 1;
+    const rText = rangeOf(focus);
+    const histOpen = !!state.expandedHist[g.key];
+
+    const histHtml = histOpen ? (
+      '<div class="hist-list">' +
+      [...g.recs].reverse().map(r => {
+        const ro = statusOf(r) !== "ok";
+        return '<div class="hist-row">' +
+          '<div class="hist-left">' +
+            '<div class="hist-val' + (ro ? ' out' : '') + '">' + esc(withUnit(valueOf(r), r.unit)) + ' <span style="font-weight:500;color:var(--mute)">· ' + esc(flagLabel(r)) + '</span></div>' +
+            '<div class="hist-meta">' + esc(fmtDate(r.date)) + (r.source ? ' · ' + esc(r.source) : '') + (rangeOf(r) ? ' · Ref ' + esc(rangeOf(r)) : '') + '</div>' +
+            (r.note ? '<div class="hist-note">' + esc(r.note) + '</div>' : '') +
+          '</div>' +
+          '<div class="hist-acts">' +
+            '<button class="icon-btn" data-edit-id="' + esc(r.id) + '">Edit</button>' +
+            '<button class="icon-btn del" data-del-id="' + esc(r.id) + '">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join("") +
+      '</div>'
+    ) : "";
+
+    return '<article class="card' + (g.latestOut ? ' out' : '') + '">' +
+      '<div class="card-top">' +
+        '<div class="lab-name">' + esc(g.lab) + '</div>' +
+        '<span class="badge ' + (out ? 'badge-out' : 'badge-ok') + '">' + esc(flagLabel(focus)) + '</span>' +
+      '</div>' +
+      '<div class="val-row">' +
+        '<span class="val-main' + (out ? ' out' : '') + '">' + esc(withUnit(valueOf(focus), focus.unit)) + '</span>' +
+        '<span class="val-sub">' + (sel !== undefined ? 'Selected · ' : '') + esc(fmtDate(focus.date)) + (focus.source ? ' · ' + esc(focus.source) : '') + '</span>' +
+      '</div>' +
+      '<div class="ref-line">' +
+        (rText ? 'Reference: ' + esc(withUnit(rText, focus.unit)) + (rangeVaries ? ' (varies by report)' : '') : (anyRange ? 'No reference range on this draw' : 'No numeric reference range')) +
+      '</div>' +
+      '<div class="chart-wrap">' + renderTrendSvg(g, sel !== undefined ? focusIdx : null) + '</div>' +
+      '<div class="card-foot">' +
+        '<button class="hist-toggle" data-toggle-hist="' + esc(g.key) + '">' +
+          (histOpen ? 'Hide history' : 'History (' + g.recs.length + ')') +
+        '</button>' +
+        '<button class="quick-add" data-quick-add="' + esc(g.key) + '">+ Log result</button>' +
+      '</div>' +
+      histHtml +
+    '</article>';
+  }
+
+  function renderTextGroup(textGroups) {
+    if (!textGroups.length) return "";
+    return '<div class="text-group">' + textGroups.map(g => {
+      const r = g.latest;
+      const out = statusOf(r) !== "ok";
+      const histOpen = !!state.expandedHist[g.key];
+      const histRows = histOpen ? (
+        '<div class="hist-list" style="margin-top:8px">' +
+        [...g.recs].reverse().map(item =>
+          '<div class="hist-row">' +
+            '<div class="hist-left">' +
+              '<div class="hist-val">' + esc(valueOf(item)) + ' · ' + esc(flagLabel(item)) + '</div>' +
+              '<div class="hist-meta">' + esc(fmtDate(item.date)) + (item.source ? ' · ' + esc(item.source) : '') + '</div>' +
+              (item.note ? '<div class="hist-note">' + esc(item.note) + '</div>' : '') +
+            '</div>' +
+            '<div class="hist-acts">' +
+              '<button class="icon-btn" data-edit-id="' + esc(item.id) + '">Edit</button>' +
+              '<button class="icon-btn del" data-del-id="' + esc(item.id) + '">Delete</button>' +
+            '</div>' +
+          '</div>'
+        ).join("") +
+        '</div>'
+      ) : "";
+      return '<div class="text-item">' +
+        '<div class="text-item-l">' +
+          '<div class="text-lab">' + esc(g.lab) + '</div>' +
+          '<div class="text-meta">' + esc(fmtDate(r.date)) + (r.source ? ' · ' + esc(r.source) : '') + (rangeOf(r) ? ' · Ref ' + esc(rangeOf(r)) : '') + '</div>' +
+          '<div style="margin-top:5px;display:flex;gap:10px;align-items:center">' +
+            '<button class="hist-toggle" data-toggle-hist="' + esc(g.key) + '">' + (histOpen ? 'Hide history' : 'History (' + g.recs.length + ')') + '</button>' +
+            '<button class="quick-add" data-quick-add="' + esc(g.key) + '">+ Log</button>' +
+          '</div>' +
+          histRows +
+        '</div>' +
+        '<div class="text-item-r">' +
+          '<div class="text-val">' + esc(valueOf(r)) + '</div>' +
+          '<span class="badge ' + (out ? 'badge-out' : 'badge-ok') + '">' + esc(flagLabel(r)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("") + '</div>';
+  }
+
+  function renderAddModal(groups, buckets) {
+    const editing = state.editId ? state.records.find(r => r.id === state.editId) : null;
+    const isEdit = !!editing;
+    const _d = new Date(); const today = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+    const hasExisting = groups.length > 0 && !isEdit;
+    const mode = isEdit ? "edit" : (hasExisting ? state.addMode : "new");
+
+    const preKey = state.prefillKey || (groups[0] ? groups[0].key : "");
+    const preGroup = groups.find(g => g.key === preKey) || groups[0];
+    const refRec = editing || (mode === "existing" && preGroup ? preGroup.latest : null);
+
+    const bucketVal = editing ? editing.bucket : (mode === "existing" && refRec ? refRec.bucket : "");
+    const labVal = editing ? editing.lab : (mode === "existing" && refRec ? refRec.lab : "");
+    const dateVal = editing ? editing.date : today;
+    const valStr = editing ? valueOf(editing) : "";
+    const unitVal = refRec ? (refRec.unit || "") : "";
+    const refLowVal = refRec && refRec.refLow !== null && refRec.refLow !== undefined ? String(refRec.refLow) : "";
+    const refHighVal = refRec && refRec.refHigh !== null && refRec.refHigh !== undefined ? String(refRec.refHigh) : "";
+    const refTextVal = refRec ? (refRec.refText || "") : "";
+    const flagVal = editing ? (editing.flag || "") : "";
+    const sourceVal = refRec ? (refRec.source || "") : "";
+    const noteVal = editing ? (editing.note || "") : "";
+
+    return '<div class="backdrop open" id="modalBackdrop">' +
+      '<div class="sheet" role="dialog" aria-modal="true">' +
+        '<div class="sheet-hd">' +
+          '<h3>' + (isEdit ? 'Edit Lab Result' : 'Add Lab Result') + '</h3>' +
+          '<button class="close-x" data-close-modal aria-label="Close">×</button>' +
+        '</div>' +
+        (hasExisting ? (
+          '<div class="seg">' +
+            '<button type="button" class="' + (mode === "existing" ? "active" : "") + '" data-add-mode="existing">Existing lab</button>' +
+            '<button type="button" class="' + (mode === "new" ? "active" : "") + '" data-add-mode="new">New lab</button>' +
+          '</div>'
+        ) : '') +
+        '<form id="labForm">' +
+          (mode === "existing" ? (
+            '<div class="field">' +
+              '<label for="fExisting">Lab</label>' +
+              '<select id="fExisting" name="existingKey">' +
+                groups.map(g => '<option value="' + esc(g.key) + '"' + (g.key === preKey ? ' selected' : '') + '>' + esc(g.bucket + ' — ' + g.lab) + '</option>').join("") +
+              '</select>' +
+              '<div class="hint">Auto-fills bucket, unit, and reference range from your latest draw.</div>' +
+            '</div>'
+          ) : (
+            '<div class="row2">' +
+              '<div class="field">' +
+                '<label for="fBucket">Bucket</label>' +
+                '<input id="fBucket" name="bucket" list="bucketList" required placeholder="e.g. Thyroid, CBC" value="' + esc(bucketVal) + '">' +
+                '<datalist id="bucketList">' + Array.from(new Set([...BUCKET_ORDER, ...buckets])).map(b => '<option value="' + esc(b) + '">').join("") + '</datalist>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label for="fLab">Lab name</label>' +
+                '<input id="fLab" name="lab" required placeholder="e.g. Ferritin, TSH" value="' + esc(labVal) + '">' +
+              '</div>' +
+            '</div>'
+          )) +
+          '<div class="row2">' +
+            '<div class="field">' +
+              '<label for="fDate">Date</label>' +
+              '<input id="fDate" name="date" type="date" required value="' + esc(dateVal) + '">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="fValue">Result</label>' +
+              '<input id="fValue" name="valueInput" required placeholder="e.g. 42, <1, Negative" value="' + esc(valStr) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field">' +
+              '<label for="fUnit">Unit</label>' +
+              '<input id="fUnit" name="unit" placeholder="e.g. ng/mL, mg/dL" value="' + esc(unitVal) + '">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="fSource">Lab / Source</label>' +
+              '<input id="fSource" name="source" placeholder="e.g. LabCorp, Quest" value="' + esc(sourceVal) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field">' +
+              '<label for="fRefLow">Ref low (optional)</label>' +
+              '<input id="fRefLow" name="refLow" type="number" step="any" placeholder="e.g. 15" value="' + esc(refLowVal) + '">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="fRefHigh">Ref high (optional)</label>' +
+              '<input id="fRefHigh" name="refHigh" type="number" step="any" placeholder="e.g. 150" value="' + esc(refHighVal) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field">' +
+              '<label for="fRefText">Ref range text</label>' +
+              '<input id="fRefText" name="refText" placeholder="e.g. 15-150" value="' + esc(refTextVal) + '">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="fFlag">Flag</label>' +
+              '<select id="fFlag" name="flag">' +
+                '<option value=""' + (flagVal === "" ? " selected" : "") + '>Auto (compare to range)</option>' +
+                '<option value="In Range"' + (flagVal === "In Range" ? " selected" : "") + '>In Range</option>' +
+                '<option value="High"' + (flagVal === "High" ? " selected" : "") + '>High</option>' +
+                '<option value="Low"' + (flagVal === "Low" ? " selected" : "") + '>Low</option>' +
+                '<option value="Abnormal"' + (flagVal === "Abnormal" ? " selected" : "") + '>Abnormal</option>' +
+                '<option value="Immune"' + (flagVal === "Immune" ? " selected" : "") + '>Immune</option>' +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label for="fNote">Note (optional)</label>' +
+            '<input id="fNote" name="note" placeholder="e.g. fasting, morning draw" value="' + esc(noteVal) + '">' +
+          '</div>' +
+          '<button type="submit" class="btn btn-pri btn-full">' + (isEdit ? 'Save changes' : 'Save lab result') + '</button>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderBackupModal() {
+    const count = state.records.length;
+    return '<div class="backdrop open" id="modalBackdrop">' +
+      '<div class="sheet" role="dialog" aria-modal="true">' +
+        '<div class="sheet-hd">' +
+          '<h3>Backup &amp; Import</h3>' +
+          '<button class="close-x" data-close-modal aria-label="Close">×</button>' +
+        '</div>' +
+        '<div class="backup-card">' +
+          '<h4>Save backup to Files</h4>' +
+          '<p>Download all ' + count + ' results as a private JSON file you can keep in iPhone Files or iCloud Drive.</p>' +
+          '<button class="btn btn-pri btn-full" data-export-json' + (count === 0 ? ' disabled style="opacity:.45"' : '') + '>Save backup file</button>' +
+        '</div>' +
+        '<div class="backup-card">' +
+          '<h4>Import &amp; merge labs file</h4>' +
+          '<p>Load your initial labs file or add new results from a JSON file without removing existing entries.</p>' +
+          '<button class="btn btn-soft btn-full" data-trigger-import="merge">Import / Merge JSON</button>' +
+        '</div>' +
+        '<div class="backup-card">' +
+          '<h4>Replace from backup</h4>' +
+          '<p>Replace everything on this device with a saved backup file.</p>' +
+          '<button class="btn btn-ghost btn-full" data-trigger-import="replace">Replace from backup JSON</button>' +
+        '</div>' +
+        (count > 0 ? (
+          '<div style="margin-top:12px;text-align:center">' +
+            '<button class="btn btn-danger btn-sm" data-clear-all>Clear all on-device data</button>' +
+          '</div>'
+        ) : '') +
+        '<div class="privacy-note">Your lab results stay strictly on this device and are never sent to a server. Always save a backup before deleting the home-screen icon.</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function render() {
+    const app = document.getElementById("app");
+    const groups = buildGroups(state.records);
+    const buckets = Array.from(new Set(groups.map(g => g.bucket)));
+    const latestOutCount = groups.filter(g => g.latestOut).length;
+    const anyOutCount = groups.filter(g => g.anyOut).length;
+
+    const q = state.query.trim().toLowerCase();
+    const visible = groups.filter(g => {
+      if (state.bucket !== "All" && g.bucket !== state.bucket) return false;
+      if (q && !g.lab.toLowerCase().includes(q) && !g.bucket.toLowerCase().includes(q)) return false;
+      if (state.mode === "latest" && !g.latestOut) return false;
+      if (state.mode === "any" && !g.anyOut) return false;
+      return true;
+    });
+    const visibleBuckets = buckets.filter(b => visible.some(g => g.bucket === b));
+
+    const headerHtml =
+      '<header class="top">' +
+        '<div class="top-row">' +
+          '<div class="title-wrap">' +
+            '<h1>Labs</h1>' +
+            '<div class="sub">' + (state.records.length === 0 ? 'Private on-device tracker' : groups.length + ' labs · ' + state.records.length + ' results') + '</div>' +
+          '</div>' +
+          '<div class="top-actions">' +
+            '<button class="btn btn-ghost btn-sm" data-open-backup>Backup</button>' +
+            '<button class="btn btn-pri btn-sm" data-open-add>+ Add</button>' +
+          '</div>' +
+        '</div>' +
+        (state.records.length > 0 ? (
+          '<div class="controls">' +
+            '<div class="search">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>' +
+              '<input id="searchInput" type="search" placeholder="Search labs or buckets (e.g. ferritin, TSH)…" value="' + esc(state.query) + '">' +
+              (state.query ? '<button class="clear-btn" data-clear-search aria-label="Clear">×</button>' : '') +
+            '</div>' +
+            '<div class="pills">' +
+              '<button class="pill' + (state.mode === "all" ? " active" : "") + '" data-mode="all">All <span class="cnt">' + groups.length + '</span></button>' +
+              '<button class="pill danger' + (state.mode === "latest" ? " active" : "") + '" data-mode="latest">Latest out of range <span class="cnt">' + latestOutCount + '</span></button>' +
+              '<button class="pill' + (state.mode === "any" ? " active" : "") + '" data-mode="any">Out of range at any time <span class="cnt">' + anyOutCount + '</span></button>' +
+            '</div>' +
+          '</div>'
+        ) : '') +
+      '</header>';
+
+    let bodyHtml = "";
+    if (state.records.length === 0) {
+      bodyHtml = '<main class="main">' +
+        '<section class="empty">' +
+          '<div class="empty-icon">' +
+            '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>' +
+          '</div>' +
+          '<h2>Your Private Labs Tracker</h2>' +
+          '<p>Import your labs file to see all your trend charts and reference ranges, or log a new result right on your phone.</p>' +
+          '<div class="empty-actions">' +
+            '<button class="btn btn-pri btn-full" data-trigger-import="merge">Import labs file</button>' +
+            '<button class="btn btn-soft btn-full" data-open-add>+ Add lab result</button>' +
+          '</div>' +
+          '<div class="privacy-note">Stored strictly on your phone. Nothing personal is uploaded or shared online.</div>' +
+        '</section>' +
+      '</main>';
+    } else {
+      const bucketBar = '<div class="bucket-bar">' +
+        '<button class="bchip' + (state.bucket === "All" ? " active" : "") + '" data-bucket="All">All buckets (' + buckets.length + ')</button>' +
+        buckets.map(b => '<button class="bchip' + (state.bucket === b ? " active" : "") + '" data-bucket="' + esc(b) + '">' + esc(b) + '</button>').join("") +
+      '</div>';
+
+      const sections = visibleBuckets.length === 0
+        ? '<div class="nomatch">No labs match your search or filter.</div>'
+        : visibleBuckets.map(b => {
+            const gs = visible.filter(g => g.bucket === b);
+            const charts = gs.filter(g => g.numeric.length > 0);
+            const textOnly = gs.filter(g => g.numeric.length === 0);
+            const bOut = gs.filter(g => g.latestOut).length;
+            const collapsed = !!state.collapsed[b];
+            return '<section class="bucket' + (collapsed ? ' collapsed' : '') + '">' +
+              '<button class="bucket-hd" data-toggle-bucket="' + esc(b) + '">' +
+                '<div class="bucket-title">' +
+                  '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+                  '<h2>' + esc(b) + '</h2>' +
+                '</div>' +
+                '<div class="bucket-meta">' +
+                  (bOut > 0 ? '<span class="b-alert">' + bOut + ' out</span>' : '') +
+                  '<span class="b-count">' + gs.length + (gs.length === 1 ? ' lab' : ' labs') + '</span>' +
+                '</div>' +
+              '</button>' +
+              '<div class="bucket-body">' +
+                (charts.length ? '<div class="cards">' + charts.map(renderLabCard).join("") + '</div>' : '') +
+                renderTextGroup(textOnly) +
+              '</div>' +
+            '</section>';
+          }).join("");
+
+      bodyHtml = bucketBar + '<main class="main">' + sections + '</main>';
+    }
+
+    const modalHtml = state.modal === "add"
+      ? renderAddModal(groups, buckets)
+      : state.modal === "backup"
+        ? renderBackupModal()
+        : "";
+
+    const activeEl = document.activeElement;
+    const wasSearch = activeEl && activeEl.id === "searchInput";
+    const selStart = wasSearch ? activeEl.selectionStart : null;
+
+    app.innerHTML = headerHtml + bodyHtml + modalHtml;
+
+    if (wasSearch) {
+      const si = document.getElementById("searchInput");
+      if (si) {
+        si.focus();
+        if (selStart !== null) si.setSelectionRange(selStart, selStart);
+      }
+    }
+  }
+
+  function parseValueInput(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return { value: null, valueText: "" };
+    const clean = s.replace(/,/g, "");
+    if (/^[<>]=?s*-?d+(.d+)?$/.test(clean)) {
+      const n = Number(clean.replace(/^[<>]=?s*/, ""));
+      return { value: Number.isNaN(n) ? null : n, valueText: s };
+    }
+    if (/^-?d+(.d+)?$/.test(clean)) {
+      return { value: Number(clean), valueText: s };
+    }
+    return { value: null, valueText: s };
+  }
+
+  function handleImportFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ""));
+        const incoming = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : null);
+        if (!incoming) { toast("That file doesn't look like a Labs JSON file"); return; }
+
+        const normalized = incoming.filter(r => r && r.lab && r.date).map((r, i) => ({
+          id: r.id || ("imp-" + Date.now() + "-" + i),
+          bucket: String(r.bucket || "General").trim(),
+          lab: String(r.lab).trim(),
+          date: String(r.date).trim(),
+          value: (r.value === null || r.value === undefined || r.value === "") ? null : Number(r.value),
+          valueText: String(r.valueText ?? (r.value ?? "")).trim(),
+          unit: String(r.unit || "").trim(),
+          refLow: (r.refLow === null || r.refLow === undefined || r.refLow === "") ? null : Number(r.refLow),
+          refHigh: (r.refHigh === null || r.refHigh === undefined || r.refHigh === "") ? null : Number(r.refHigh),
+          refText: String(r.refText || "").trim(),
+          flag: String(r.flag || "").trim(),
+          source: String(r.source || "").trim(),
+          note: String(r.note || "").trim(),
+        }));
+
+        if (state.importMode === "replace" || state.records.length === 0) {
+          state.records = normalized;
+          saveRecords();
+          state.modal = null;
+          render();
+          toast("Loaded " + normalized.length + " results");
+        } else {
+          const seenIds = new Set(state.records.map(r => r.id));
+          const seen = new Set(state.records.map(r => [r.bucket, r.lab, r.date, r.valueText, r.source, r.refText].join("|")));
+          let added = 0;
+          for (const r of normalized) {
+            const sig = [r.bucket, r.lab, r.date, r.valueText, r.source, r.refText].join("|");
+            if (!seenIds.has(r.id) && !seen.has(sig)) {
+              seenIds.add(r.id);
+              seen.add(sig);
+              state.records.push(r);
+              added++;
+            }
+          }
+          saveRecords();
+          state.modal = null;
+          render();
+          toast(added > 0 ? "Imported " + added + " results" : "All results already up to date");
+        }
+      } catch {
+        toast("Could not read JSON file");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function exportBackup() {
+    const _d = new Date(); const today = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+    const payload = {
+      app: "labs-tracker",
+      version: 1,
+      exportedAt: today,
+      records: state.records,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "labs-backup-" + today + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Saved labs-backup-" + today + ".json");
+  }
+
+  // Delegated events
+  document.addEventListener("input", e => {
+    if (e.target.id === "searchInput") {
+      state.query = e.target.value;
+      render();
+    }
+  });
+
+  document.addEventListener("change", e => {
+    if (e.target.id === "fileInput") {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleImportFile(f);
+      e.target.value = "";
+    }
+    if (e.target.id === "fExisting") {
+      state.prefillKey = e.target.value;
+      render();
+    }
+  });
+
+  document.addEventListener("submit", e => {
+    if (e.target.id !== "labForm") return;
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const groups = buildGroups(state.records);
+
+    let bucket = "", lab = "";
+    if (state.editId) {
+      bucket = String(fd.get("bucket") || "").trim();
+      lab = String(fd.get("lab") || "").trim();
+    } else if (state.addMode === "existing" && groups.length > 0) {
+      const key = String(fd.get("existingKey") || "");
+      const g = groups.find(x => x.key === key);
+      if (g) { bucket = g.bucket; lab = g.lab; }
+    } else {
+      bucket = String(fd.get("bucket") || "").trim();
+      lab = String(fd.get("lab") || "").trim();
+    }
+    if (!bucket || !lab) { toast("Please enter a bucket and lab name"); return; }
+
+    const parsedVal = parseValueInput(fd.get("valueInput"));
+    const rl = String(fd.get("refLow") || "").trim();
+    const rh = String(fd.get("refHigh") || "").trim();
+    const rec = {
+      id: state.editId || ("lab-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)),
+      bucket,
+      lab,
+      date: String(fd.get("date") || "").trim(),
+      value: parsedVal.value,
+      valueText: parsedVal.valueText,
+      unit: String(fd.get("unit") || "").trim(),
+      refLow: rl === "" ? null : Number(rl),
+      refHigh: rh === "" ? null : Number(rh),
+      refText: String(fd.get("refText") || "").trim(),
+      flag: String(fd.get("flag") || "").trim(),
+      source: String(fd.get("source") || "").trim(),
+      note: String(fd.get("note") || "").trim(),
+    };
+
+    if (state.editId) {
+      const idx = state.records.findIndex(r => r.id === state.editId);
+      if (idx !== -1) state.records[idx] = rec;
+      toast("Updated " + lab);
+    } else {
+      state.records.push(rec);
+      toast("Added " + lab + " result");
+    }
+    saveRecords();
+    state.modal = null;
+    state.editId = null;
+    state.prefillKey = null;
+    render();
+  });
+
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-mode],[data-bucket],[data-toggle-bucket],[data-toggle-hist],[data-select-key],[data-open-add],[data-open-backup],[data-close-modal],[data-add-mode],[data-quick-add],[data-edit-id],[data-del-id],[data-trigger-import],[data-export-json],[data-clear-all],[data-clear-search]");
+    if (!t) {
+      if (e.target.id === "modalBackdrop") {
+        state.modal = null;
+        state.editId = null;
+        render();
+      }
+      return;
+    }
+
+    if (t.hasAttribute("data-mode")) {
+      state.mode = t.getAttribute("data-mode");
+      render();
+    } else if (t.hasAttribute("data-bucket")) {
+      state.bucket = t.getAttribute("data-bucket");
+      render();
+    } else if (t.hasAttribute("data-toggle-bucket")) {
+      const b = t.getAttribute("data-toggle-bucket");
+      state.collapsed[b] = !state.collapsed[b];
+      render();
+    } else if (t.hasAttribute("data-toggle-hist")) {
+      const k = t.getAttribute("data-toggle-hist");
+      state.expandedHist[k] = !state.expandedHist[k];
+      render();
+    } else if (t.hasAttribute("data-select-key")) {
+      const k = t.getAttribute("data-select-key");
+      const i = Number(t.getAttribute("data-select-idx"));
+      state.selectedPt[k] = state.selectedPt[k] === i ? undefined : i;
+      render();
+    } else if (t.hasAttribute("data-open-add")) {
+      state.editId = null;
+      state.prefillKey = null;
+      state.addMode = state.records.length > 0 ? "existing" : "new";
+      state.modal = "add";
+      render();
+    } else if (t.hasAttribute("data-quick-add")) {
+      state.editId = null;
+      state.prefillKey = t.getAttribute("data-quick-add");
+      state.addMode = "existing";
+      state.modal = "add";
+      render();
+    } else if (t.hasAttribute("data-edit-id")) {
+      state.editId = t.getAttribute("data-edit-id");
+      state.modal = "add";
+      render();
+    } else if (t.hasAttribute("data-del-id")) {
+      const id = t.getAttribute("data-del-id");
+      if (confirm("Delete this lab result?")) {
+        state.records = state.records.filter(r => r.id !== id);
+        saveRecords();
+        render();
+        toast("Result deleted");
+      }
+    } else if (t.hasAttribute("data-open-backup")) {
+      state.modal = "backup";
+      render();
+    } else if (t.hasAttribute("data-close-modal")) {
+      state.modal = null;
+      state.editId = null;
+      render();
+    } else if (t.hasAttribute("data-add-mode")) {
+      state.addMode = t.getAttribute("data-add-mode");
+      render();
+    } else if (t.hasAttribute("data-trigger-import")) {
+      state.importMode = t.getAttribute("data-trigger-import");
+      document.getElementById("fileInput").click();
+    } else if (t.hasAttribute("data-export-json")) {
+      exportBackup();
+    } else if (t.hasAttribute("data-clear-all")) {
+      if (confirm("Remove all lab results stored on this device? Make sure you saved a backup first.")) {
+        state.records = [];
+        saveRecords();
+        state.modal = null;
+        render();
+        toast("Cleared all on-device data");
+      }
+    } else if (t.hasAttribute("data-clear-search")) {
+      state.query = "";
+      render();
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
