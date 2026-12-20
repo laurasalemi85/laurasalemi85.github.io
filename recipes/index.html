@@ -387,6 +387,28 @@ nav a.on{color:var(--blue);font-weight:700}
  body.wide .plan-grid .daycard{margin:0}
 }
 
+
+/* ---- v10: collapsible inventory categories ---- */
+.pfilterbar{display:flex;align-items:center;gap:8px;padding:0 18px 8px}
+.pfilterbar .search{flex:1;min-width:0;margin-top:0}
+.expandbtn{flex:none;border:1px solid var(--tint2);background:var(--tint);color:var(--blue-d);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pcats{margin:2px 18px 16px;display:flex;flex-direction:column;gap:8px}
+.pcat{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+.pcat.open{border-color:#dbe3ee}
+.pthd{display:flex;align-items:stretch}
+.phtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:#fff;padding:13px 6px 13px 14px;text-align:left}
+.pchev{width:14px;flex:none;color:var(--blue);font-size:20px;font-weight:600;line-height:1;text-align:center;transition:transform .18s;display:inline-block}
+.pcat.open .pchev{transform:rotate(90deg)}
+.pcname{font-weight:800;font-size:15px;color:var(--ink);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcount{flex:none;min-width:24px;text-align:center;font-size:11.5px;font-weight:700;color:var(--blue-d);background:var(--tint);border-radius:999px;padding:2px 7px}
+.pcount.zero{color:#9ca3af;background:var(--soft)}
+.pspace{flex:1}
+.plow{flex:none;font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:2px 8px}
+.pcatadd{flex:none;border:0;background:#fff;color:var(--blue);font-size:21px;font-weight:600;width:44px;display:flex;align-items:center;justify-content:center}
+.pcat.open .pthd{border-bottom:1px solid var(--line)}
+.pcat .plist{margin:0;border:0;border-radius:0}
+.pempty{padding:11px 14px 12px 38px;font-size:12.5px;color:#9ca3af}
+@media (min-width:700px){body.wide .pcats{margin-left:28px;margin-right:28px}body.wide .pfilterbar{padding-left:28px;padding-right:28px}}
 </style></head><body>
 <div id="app"><div class="boot">Loading your recipes…</div></div><div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -806,7 +828,7 @@ async function doImport(){var P=PENDING;toast('Importing…');try{if(P.mode==='r
  var map={},count=0;for(var i=0;i<P.items.length;i++){var x=P.items[i];if(P.mode!=='replace'&&!x.keep)continue;var r=x.r;if(!r.id||byId(r.id))r.id=uid();if(x.why.length)r.needsReview=true;
   var conv=async function(ref){if(!ref)return null;if(map[ref])return map[ref];var data=P.images[ref]||(String(ref).indexOf('data:image')===0?ref:null);if(!data)return null;map[ref]=await putImageRaw(data);return map[ref]};
   r.image=await conv(r.image);var sh=[];for(var j=0;j<r.screenshots.length;j++){var s=await conv(r.screenshots[j]);if(s)sh.push(s)}r.screenshots=sh;R.push(r);await saveRecipe(r,true);count++}
- M.cats=P.cats;await saveMeta();if(P.mealPlan&&typeof P.mealPlan==='object'){PLAN=P.mode==='replace'?P.mealPlan:Object.assign({},PLAN,P.mealPlan);savePlan()}if(P.grocery){if(P.mode==='replace')GROC=P.grocery;else P.grocery.forEach(function(g){if(!GROC.some(function(x){return x.id===g.id}))GROC.push(g)});saveGroc()}if(P.pantry){if(P.mode==='replace')PANTRY=P.pantry;else P.pantry.forEach(function(p){if(!PANTRY.some(function(x){return x.id===p.id}))PANTRY.push(p)});savePantry()}PENDING=null;toast('Imported '+count+' recipe'+(count===1?'':'s'));location.hash='#library'}catch(e){toast('Import stopped: '+e.message)}}
+ M.cats=P.cats;await saveMeta();if(P.mealPlan&&typeof P.mealPlan==='object'){PLAN=P.mode==='replace'?P.mealPlan:Object.assign({},PLAN,P.mealPlan);savePlan()}if(P.grocery){if(P.mode==='replace')GROC=P.grocery;else P.grocery.forEach(function(g){if(!GROC.some(function(x){return x.id===g.id}))GROC.push(g)});saveGroc()}if(P.pantry){if(P.mode==='replace')PANTRY=P.pantry;else P.pantry.forEach(function(p){if(!PANTRY.some(function(x){return x.id===p.id}))PANTRY.push(p)});savePantry();migratePantryCats()}PENDING=null;toast('Imported '+count+' recipe'+(count===1?'':'s'));location.hash='#library'}catch(e){toast('Import stopped: '+e.message)}}
 /* ---------- examples ---------- */
 function ex(id,title,cat,serves,prep,cook,img,credit,creditUrl,groups,finish){return{id:'ex-'+id,title:title,category:cat,favorite:false,servings:serves,prepMin:prep,cookMin:cook,source:{type:'text',url:'',site:''},image:img,imageCredit:credit,imageCreditUrl:creditUrl,screenshots:[],groups:groups,finish:finish,notes:'',log:[],rawText:'',needsReview:false,example:true}}
 function EG(name,ing,steps){return{name:name,ingredients:ing,steps:steps.map(function(s){return{text:s[0],row:s[1],rows:s[2],col:s[3],cols:s[4]||1}})}}
@@ -892,6 +914,7 @@ document.addEventListener('change',async function(e){var t=e.target,r=curRecipe(
  if(t.id==='gIncAny'){V9UI.gIncludeAny=t.checked;render();return}
  if(t.id==='gAddAisle'){V9UI.gAisle=t.value;return}
  if(t.id==='gAddStore'){V9UI.gAddStore=t.value;return}
+ if(t.id==='epCat'&&V9UI.sheet){V9UI.sheet.cat=t.value;V9UI.sheet.catTouched=true;var hint=$('#epCatHint');if(hint)hint.textContent='';return}
  if(t.dataset.have&&r){if(t.checked)r.state.have[t.dataset.have]=1;else delete r.state.have[t.dataset.have];saveRecipe(r);render();return}
  if(t.dataset.added&&r){if(t.checked)r.state.added[t.dataset.added]=1;else delete r.state.added[t.dataset.added];t.closest('tr').querySelector('td.i').classList.toggle('done',t.checked);saveRecipe(r);return}
  if(t.dataset.gk){if(t.checked)M.gchecked[t.dataset.gk]=1;else delete M.gchecked[t.dataset.gk];saveMeta();render();return}
@@ -903,6 +926,7 @@ document.addEventListener('change',async function(e){var t=e.target,r=curRecipe(
  if(t.id==='importIn'&&t.files[0]){var f=t.files[0];t.value='';readImportFile(f);return}
 });
 var qT,nT,pQT,mQT;document.addEventListener('input',function(e){var t=e.target;
+ if(t.id==='epName'&&V9UI.sheet&&(V9UI.sheet.type==='addPantry')&&!V9UI.sheet.catTouched){var sel=$('#epCat');if(sel&&t.value.trim()){sel.value=guessPantryCat(t.value);V9UI.sheet.cat=sel.value}return}
  if(t.id==='pQ'){V9UI.pQ=t.value;clearTimeout(pQT);pQT=setTimeout(function(){var pos=t.selectionStart;render();var n=$('#pQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},200);return}
  if(t.id==='mRecQ'&&V9UI.sheet){V9UI.sheet.q=t.value;clearTimeout(mQT);mQT=setTimeout(function(){var pos=t.selectionStart;render();var n=$('#mRecQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},180);return}
  if(t.id==='q'){UI.q=t.value;clearTimeout(qT);qT=setTimeout(function(){var pos=t.selectionStart;render();var n=$('#q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},250);return}
@@ -967,10 +991,45 @@ var V9UI={
  sheet:null // { type:'addMeal'|'planRecipe'|'buildGrocery'|'editGrocery'|'addPantry'|'editPantry', ... }
 };
 
+
+var PCATS=['Proteins','Vegetables','Fruits','Grains','Legumes','Nuts & Snacks','Oils, Sauces & Spices','Baking','Drinks','Household'];
+function guessPantryCat(name){
+ var n=String(name||'').toLowerCase().replace(/frozen|organic|fresh|unsweetened|plain/g,' ');
+ if(/toilet paper|paper towel|dishwasher|dish soap|\bsoap|laundry|detergent|trash bag|garbage bag|napkin|sponge|tissue|kleenex|foil|parchment|plastic wrap|saran|ziploc|zip bag|body wash|shampoo|conditioner|toothpaste|toothbrush|cleaner|bleach|wipes|dryer sheet|fabric softener|light bulb|batter/.test(n))return'Household';
+ if(/chocolate chips?|flour|\bsugar\b|baking soda|baking powder|\byeast\b|cornstarch|powdered sugar|brown sugar|cocoa powder|cacao powder|cake mix|baking mix/.test(n))return'Baking';
+ if(/oat milk|almond milk|soy milk|coconut milk beverage|coconut water|coffee|\btea\b|matcha|\bwater\b|\bmilk\b|juice|\bwine\b|sparkling|\bsoda\b|kombucha|espresso|latte/.test(n))return'Drinks';
+ if(/seasoning|\bspice|paprika|cumin|cinnamon|oregano|turmeric|curry powder/.test(n))return'Oils, Sauces & Spices';
+ if(/almond butter|peanut butter|cashew butter|nut butter|pistachio|brazil nut|macadamia|walnut|cashew|pecan|almonds?\b|hazelnut|\bnuts?\b|\bseeds?\b|chia|flax|chocolate|cracker|\bchips\b|\bbars?\b|popcorn|pretzel|trail mix|granola/.test(n))return'Nuts & Snacks';
+ if(/chicken|beef|salmon|\bfish\b|tofu|tempeh|\beggs?\b|turkey|pork|shrimp|protein powder|protein|yogurt|yoghurt|cottage cheese|bacon|sausage|steak|\bham\b|lamb|tuna|\bcod\b|tilapia|halibut|scallop|\bcrab\b|prosciutto|meatball|ground meat/.test(n))return'Proteins';
+ if(/\bbeans?\b|lentils?|chickpeas?|hummus|edamame|\bpeas\b|\bpea\b(?!ch)|black bean|kidney bean/.test(n))return'Legumes';
+ if(/\brice\b|pasta|spaghetti|noodle|\boats?\b|oatmeal|bread|tortilla|quinoa|couscous|cereal|farro|penne|macaroni|lasagna|orzo|bagel|pita|sourdough|bun\b|roll\b|crackers? ?bread|granola bar/.test(n))return'Grains';
+ if(/banana|apple|berr|strawberr|blueberr|raspberr|blackberr|lemon|\blimes?\b|orange|mango|grape|\bpears?\b|peach|plum|\bfruit|melon|kiwi|pineapple|cherr/.test(n))return'Fruits';
+ if(/black pepper|peppercorn|white pepper|pepper flakes|chili flakes|cayenne/.test(n))return'Oils, Sauces & Spices';
+ if(/spinach|broccoli|onion|garlic|potato|tomato|carrot|lettuce|kale|pepper|zucchini|avocado|cucumber|mushroom|celery|ginger|cabbage|cauliflower|asparagus|shallot|scallion|chive|\bcorn\b|squash|leek|herb|cilantro|parsley|basil|arugula|greens|radish|beet|brussels|jalape|eggplant/.test(n))return'Vegetables';
+ return'Oils, Sauces & Spices';
+}
+function migratePantryCats(){
+ var changed=false;
+ PANTRY=PANTRY.filter(function(p){return p&&typeof p==='object'});
+ PANTRY.forEach(function(p){
+  if(typeof p.name!=='string')p.name=p.name==null?'':String(p.name);
+  if(PCATS.indexOf(p.cat)<0){
+   var loc=String(p.loc||'').trim().toLowerCase();
+   p.cat=loc==='household'?'Household':guessPantryCat(p.name);
+   changed=true;
+  }
+ });
+ if(changed)savePantry();
+ return changed;
+}
+var POPEN={};
+function loadPOpen(){POPEN={};try{var a=JSON.parse(localStorage.getItem('recipes_pantry_open_v1')||'[]');if(Array.isArray(a))a.forEach(function(c){if(PCATS.indexOf(c)>=0)POPEN[c]=1})}catch(e){}}
+function savePOpen(){try{localStorage.setItem('recipes_pantry_open_v1',JSON.stringify(PCATS.filter(function(c){return POPEN[c]})))}catch(e){}}
 function v9Load(){
  try{var p=JSON.parse(localStorage.getItem(V9_KEYS.plan)||'{}');if(p&&typeof p==='object'&&!Array.isArray(p))PLAN=p}catch(e){PLAN={}}
  try{var g=JSON.parse(localStorage.getItem(V9_KEYS.grocery)||'[]');if(Array.isArray(g))GROC=g}catch(e){GROC=[]}
  try{var pa=JSON.parse(localStorage.getItem(V9_KEYS.pantry)||'[]');if(Array.isArray(pa))PANTRY=pa}catch(e){PANTRY=[]}
+ migratePantryCats();loadPOpen();
 }
 function savePlan(){try{localStorage.setItem(V9_KEYS.plan,JSON.stringify(PLAN))}catch(e){}}
 function saveGroc(){try{localStorage.setItem(V9_KEYS.grocery,JSON.stringify(GROC))}catch(e){}}
@@ -1175,59 +1234,64 @@ function expInfo(expStr){
  return null;
 }
 
-function pantryView(){
- var locs=['All','Pantry','Fridge','Freezer','Household'];
- var locCounts={All:PANTRY.length,Pantry:0,Fridge:0,Freezer:0,Household:0};
- PANTRY.forEach(function(p){if(locCounts[p.loc]!=null)locCounts[p.loc]++});
- var lowCnt=PANTRY.filter(function(p){return p.status==='low'||p.status==='out'}).length;
-
- var qs=V9UI.pQ.toLowerCase().trim();
- var list=PANTRY.filter(function(p){
-  if(V9UI.pLoc!=='All'&&p.loc!==V9UI.pLoc)return false;
-  if(V9UI.pStatus!=='all'&&p.status!==V9UI.pStatus)return false;
-  if(qs&&p.name.toLowerCase().indexOf(qs)<0&&(p.loc||'').toLowerCase().indexOf(qs)<0&&storeObj(p.store).name.toLowerCase().indexOf(qs)<0)return false;
-  return true;
- }).sort(function(a,b){
-  var ord={out:0,low:1,in_stock:2};
-  if(ord[a.status]!==ord[b.status])return ord[a.status]-ord[b.status];
-  return a.name.localeCompare(b.name);
- });
-
- var h='<div class="top"><div class="top-row"><div><h1>Pantry</h1><div class="sub">'+(PANTRY.length?PANTRY.length+' item'+(PANTRY.length===1?'':'s')+(lowCnt?' · '+lowCnt+' running low or out':' · All stocked'):'Track pantry, fridge, freezer & household')+'</div></div>';
- h+='<div class="top-acts"><button class="iconbtn primary" data-v9="openAddPantry">+ Add</button><button class="iconbtn" data-go="#settings" aria-label="Settings">⚙️</button></div></div></div>';
-
- // Location tabs
- h+='<div class="tabs">'+locs.map(function(l){return'<button class="tab'+(V9UI.pLoc===l?' on':'')+'" data-v9="pLoc" data-val="'+l+'">'+l+(locCounts[l]?' <small>'+locCounts[l]+'</small>':'')+'</button>'}).join('')+'</div>';
-
- // Status filter chips
- var stOpts=[['all','All'],['in_stock','In stock'],['low','Running low'],['out','Out']];
- h+='<div class="chips">'+stOpts.map(function(x){return'<button class="chip'+(V9UI.pStatus===x[0]?' sel':'')+'" data-v9="pStatus" data-val="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-
- // Search
- h+='<div class="psearch"><div class="search">🔍<input id="pQ" type="search" placeholder="Search pantry, household, or store…" value="'+esc(V9UI.pQ)+'" autocomplete="off"></div></div>';
-
- if(!list.length){
-  h+='<div class="empty" style="padding:26px 22px"><div class="eico">🥫</div><h2>'+(PANTRY.length?'No matching items':'Start your inventory')+'</h2><p>'+(PANTRY.length?'Try clearing your search or status filter.':'Track what’s in your pantry, fridge, freezer, and household essentials like paper towels or dishwasher soap.')+'</p>'+(PANTRY.length?'':'<button class="btn sm" data-v9="openAddPantry">+ Add first item</button>')+'</div>';
- } else {
+function pantryRowHtml(p){
   var stLbl={in_stock:'In stock',low:'Running low',out:'Out'};
-  h+='<div class="plist">';
-  list.forEach(function(p){
-   var ex=expInfo(p.exp);
-   var onG=isOnGroceryList(p.name);
-   h+='<div class="prow"><div class="pmain" data-v9="editPantry" data-pid="'+esc(p.id)+'"><div class="pname">'+esc(p.name)+(p.qty?'<span class="pqty">· '+esc(p.qty)+'</span>':'')+'</div><div class="pmeta">';
-   if(V9UI.pLoc==='All')h+='<span class="loc-tag">'+esc(p.loc)+'</span>';
-   if(p.store&&p.store!=='any')h+=storePillHtml(p.store,false);
-   if(ex)h+='<span class="exp-badge'+(ex.expired?' expired':'')+'">'+esc(ex.text)+'</span>';
-   h+='</div></div><div class="pacts"><button class="stpill '+p.status+'" data-v9="cycleStatus" data-pid="'+esc(p.id)+'" title="Tap to change status">'+stLbl[p.status]+'</button>';
-   if(p.status==='low'||p.status==='out'){
-    h+=onG?'<span class="togroc added">✓ On list</span>':'<button class="togroc" data-v9="pantryToGroc" data-pid="'+esc(p.id)+'">+ Grocery</button>';
-   }
-   h+='</div></div>';
-  });
-  h+='</div>';
+  var ex=expInfo(p.exp);
+  var onG=isOnGroceryList(p.name);
+  var h='<div class="prow"><div class="pmain" data-v9="editPantry" data-pid="'+esc(p.id)+'"><div class="pname">'+esc(p.name)+(p.qty?'<span class="pqty">· '+esc(p.qty)+'</span>':'')+'</div><div class="pmeta">';
+  if(p.store&&p.store!=='any')h+=storePillHtml(p.store,false);
+  if(ex)h+='<span class="exp-badge'+(ex.expired?' expired':'')+'">'+esc(ex.text)+'</span>';
+  h+='</div></div><div class="pacts"><button class="stpill '+p.status+'" data-v9="cycleStatus" data-pid="'+esc(p.id)+'" title="Tap to change status">'+stLbl[p.status]+'</button>';
+  if(p.status==='low'||p.status==='out'){
+   h+=onG?'<span class="togroc added">✓ On list</span>':'<button class="togroc" data-v9="pantryToGroc" data-pid="'+esc(p.id)+'">+ Grocery</button>';
+  }
+  return h+'</div></div>';
  }
- return h+v9SheetHtml()+nav('pantry');
-}
+ function pantryView(){
+  var lowCnt=PANTRY.filter(function(p){return p.status==='low'||p.status==='out'}).length;
+  var qs=V9UI.pQ.toLowerCase().trim();
+  var filtering=!!qs||V9UI.pStatus!=='all';
+  var list=PANTRY.filter(function(p){
+   if(V9UI.pStatus!=='all'&&p.status!==V9UI.pStatus)return false;
+   if(qs&&p.name.toLowerCase().indexOf(qs)<0&&String(p.cat||'').toLowerCase().indexOf(qs)<0&&storeObj(p.store).name.toLowerCase().indexOf(qs)<0)return false;
+   return true;
+  }).sort(function(a,b){
+   var ord={out:0,low:1,in_stock:2};
+   if(ord[a.status]!==ord[b.status])return ord[a.status]-ord[b.status];
+   return a.name.localeCompare(b.name);
+  });
+
+  var h='<div class="top"><div class="top-row"><div><h1>Pantry</h1><div class="sub">'+(PANTRY.length?PANTRY.length+' item'+(PANTRY.length===1?'':'s')+(lowCnt?' · '+lowCnt+' running low or out':' · All stocked'):'Your inventory, organized in 10 categories')+'</div></div>';
+  h+='<div class="top-acts"><button class="iconbtn primary" data-v9="openAddPantry">+ Add</button><button class="iconbtn" data-go="#settings" aria-label="Settings">⚙️</button></div></div></div>';
+
+  var stOpts=[['all','All'],['in_stock','In stock'],['low','Running low'],['out','Out']];
+  h+='<div class="chips">'+stOpts.map(function(x){return'<button class="chip'+(V9UI.pStatus===x[0]?' sel':'')+'" data-v9="pStatus" data-val="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+
+  var catsShown=PCATS.filter(function(c){return !filtering||list.some(function(p){return p.cat===c})});
+  var allOpen=catsShown.length>0&&catsShown.every(function(c){return filtering||POPEN[c]});
+  h+='<div class="pfilterbar"><div class="search">🔍<input id="pQ" type="search" placeholder="Search inventory…" value="'+esc(V9UI.pQ)+'" autocomplete="off"></div>'+(filtering?'':'<button class="expandbtn" data-v9="toggleAllCats">'+(allOpen?'Collapse all':'Expand all')+'</button>')+'</div>';
+
+  if(filtering&&!list.length){
+   h+='<div class="empty" style="padding:26px 22px"><div class="eico">🥫</div><h2>No matching items</h2><p>Try clearing your search or status filter.</p></div>';
+  } else {
+   h+='<div class="pcats">';
+   catsShown.forEach(function(c){
+    var items=list.filter(function(p){return p.cat===c});
+    var total=PANTRY.filter(function(p){return p.cat===c});
+    var low=total.filter(function(p){return p.status==='low'||p.status==='out'}).length;
+    var open=filtering||!!POPEN[c];
+    h+='<div class="pcat'+(open?' open':'')+'" data-cat="'+esc(c)+'"><div class="pthd"><button class="phtoggle" data-v9="toggleCat" data-cat="'+esc(c)+'" aria-expanded="'+(open?'true':'false')+'"><span class="pchev">›</span><span class="pcname">'+esc(c)+'</span><span class="pcount'+(items.length?'':' zero')+'">'+(filtering?items.length:total.length)+'</span><span class="pspace"></span>'+(low?'<span class="plow">'+low+' low</span>':'')+'</button><button class="pcatadd" data-v9="addToCat" data-cat="'+esc(c)+'" aria-label="Add to '+esc(c)+'">+</button></div>';
+    if(open){
+     if(items.length){h+='<div class="plist">'+items.map(pantryRowHtml).join('')+'</div>'}
+     else h+='<div class="pempty">Nothing here yet · tap + to add</div>';
+    }
+    h+='</div>';
+   });
+   h+='</div>';
+   if(!PANTRY.length)h+='<div class="note" style="text-align:center;margin:0 22px 16px">Tap + on any category, or + Add at the top, to start your inventory.</div>';
+  }
+  return h+v9SheetHtml()+nav('pantry');
+ }
 
 function v9SheetHtml(){
  var S=V9UI.sheet;if(!S)return'';
@@ -1274,12 +1338,12 @@ function v9SheetHtml(){
  } else if(S.type==='addPantry'||S.type==='editPantry'){
   var isEd=S.type==='editPantry';
   var pi=isEd?PANTRY.find(function(x){return x.id===S.pid}):null;
-  var curLoc=S.loc||(pi?pi.loc:(V9UI.pLoc!=='All'?V9UI.pLoc:'Pantry'));
+  var curCat=S.cat||(pi&&PCATS.indexOf(pi.cat)>=0?pi.cat:null)||(S.catPreset||null);if(!curCat){var nm0=S.name!=null?S.name:(pi?pi.name:'');curCat=nm0?guessPantryCat(nm0):'Oils, Sauces & Spices'}
   var curStat=S.status||(pi?pi.status:'in_stock');
   var curStore=S.store!=null?S.store:(pi?pi.store||'any':'any');
-  h+='<b style="font-size:18px">'+(isEd?'Edit inventory item':'Add to Pantry & Household')+'</b>';
+  h+='<b style="font-size:18px">'+(isEd?'Edit inventory item':'Add to inventory')+'</b>';
   h+='<div class="lbl">Item name</div><input class="f" id="epName" placeholder="e.g., Olive oil, Eggs, Paper towels" value="'+esc(S.name!=null?S.name:(pi?pi.name:''))+'">';
-  h+='<div class="cols2"><div><div class="lbl">Location</div><select class="f" id="epLoc">'+['Pantry','Fridge','Freezer','Household'].map(function(l){return'<option value="'+l+'"'+(curLoc===l?' selected':'')+'>'+l+'</option>'}).join('')+'</select></div><div><div class="lbl">Status</div><select class="f" id="epStatus"><option value="in_stock"'+(curStat==='in_stock'?' selected':'')+'>In stock</option><option value="low"'+(curStat==='low'?' selected':'')+'>Running low</option><option value="out"'+(curStat==='out'?' selected':'')+'>Out</option></select></div></div>';
+  h+='<div class="cols2"><div><div class="lbl">Category <small id="epCatHint" style="text-transform:none;letter-spacing:0;font-weight:500">'+(!isEd&&!S.catTouched&&!S.catPreset?'· suggested':'')+'</small></div><select class="f" id="epCat">'+PCATS.map(function(c){return'<option value="'+esc(c)+'"'+(curCat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div><div class="lbl">Status</div><select class="f" id="epStatus"><option value="in_stock"'+(curStat==='in_stock'?' selected':'')+'>In stock</option><option value="low"'+(curStat==='low'?' selected':'')+'>Running low</option><option value="out"'+(curStat==='out'?' selected':'')+'>Out</option></select></div></div>';
   h+='<div class="cols2"><div><div class="lbl">Quantity (optional)</div><input class="f" id="epQty" placeholder="e.g., 2 cans, 12 rolls" value="'+esc(S.qty!=null?S.qty:(pi?pi.qty:''))+'"></div><div><div class="lbl">Expires (optional)</div><input class="f" id="epExp" type="date" value="'+esc(S.exp!=null?S.exp:(pi?pi.exp:''))+'"></div></div>';
   h+='<div class="lbl">Usual store</div><div class="store-grid">'+STORES.map(function(s){return'<button class="store-opt'+(curStore===s.id?' sel':'')+'" data-v9="setSheetStore" data-val="'+s.id+'"><i class="sdot '+s.id+'"></i>'+esc(s.name)+'</button>'}).join('')+'</div>';
   h+='<div class="row" style="margin-top:14px;gap:8px"><button class="btn" style="flex:2" data-v9="savePantryItem">'+(isEd?'Save':'Add item')+'</button>'+(isEd?'<button class="btn ghost" style="flex:1;color:#b91c1c" data-v9="delPantryItem">Delete</button>':'')+'</div>';
@@ -1303,8 +1367,8 @@ function groceryTextV9(){
 
 function capturePantryDraft(){
  if(!V9UI.sheet)return;
- var n=$('#epName'),l=$('#epLoc'),s=$('#epStatus'),q=$('#epQty'),e=$('#epExp');
- if(n)V9UI.sheet.name=n.value;if(l)V9UI.sheet.loc=l.value;if(s)V9UI.sheet.status=s.value;if(q)V9UI.sheet.qty=q.value;if(e)V9UI.sheet.exp=e.value;
+ var n=$('#epName'),l=$('#epCat'),s=$('#epStatus'),q=$('#epQty'),e=$('#epExp');
+ if(n)V9UI.sheet.name=n.value;if(l)V9UI.sheet.cat=l.value;if(s)V9UI.sheet.status=s.value;if(q)V9UI.sheet.qty=q.value;if(e)V9UI.sheet.exp=e.value;
 }
 
 function handleV9Click(el,e){
@@ -1336,19 +1400,21 @@ function handleV9Click(el,e){
   case'moveCheckedToPantry':var moved=0;GROC.filter(function(x){return x.checked}).forEach(function(g){
    var pm=findPantryByName(g.name);
    if(pm){pm.status='in_stock';if(g.store&&g.store!=='any')pm.store=g.store;if(g.qty&&!pm.qty)pm.qty=g.qty}
-   else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:g.name,loc:defaultLocForAisle(g.aisle),status:'in_stock',store:g.store||'any',qty:g.qty||'',exp:'',nk:ingKey(g.name)})}
+   else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:g.name,cat:g.aisle==='Household'?'Household':guessPantryCat(g.name),status:'in_stock',store:g.store||'any',qty:g.qty||'',exp:'',nk:ingKey(g.name)})}
    moved++;
   });GROC=GROC.filter(function(x){return !x.checked});saveGroc();savePantry();render();toast('Moved '+moved+' item'+(moved===1?'':'s')+' to Pantry');return true;
   case'copyGroc':copyText(groceryTextV9());toast('Grocery list copied');return true;
   case'shareGroc':var txt=groceryTextV9();if(navigator.share)navigator.share({title:'Grocery List',text:txt}).catch(function(){});else{copyText(txt);toast('Grocery list copied')}return true;
-  case'pLoc':V9UI.pLoc=el.dataset.val;render();return true;
+  case'toggleCat':var tc=el.dataset.cat;if(POPEN[tc])delete POPEN[tc];else POPEN[tc]=1;savePOpen();render();return true;
+  case'toggleAllCats':var anyClosed=PCATS.some(function(c){return !POPEN[c]});PCATS.forEach(function(c){if(anyClosed)POPEN[c]=1;else delete POPEN[c]});savePOpen();render();return true;
+  case'addToCat':V9UI.sheet={type:'addPantry',cat:el.dataset.cat,catPreset:el.dataset.cat,status:'in_stock',store:'any'};render();return true;
   case'pStatus':V9UI.pStatus=el.dataset.val;render();return true;
-  case'openAddPantry':V9UI.sheet={type:'addPantry',loc:V9UI.pLoc!=='All'?V9UI.pLoc:'Pantry',status:'in_stock',store:'any'};render();return true;
+  case'openAddPantry':V9UI.sheet={type:'addPantry',status:'in_stock',store:'any'};render();return true;
   case'editPantry':var pi=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi){V9UI.sheet={type:'editPantry',pid:pi.id,store:pi.store||'any'};render()}return true;
-  case'savePantryItem':if(V9UI.sheet){capturePantryDraft();var nm3=(V9UI.sheet.name||'').trim();if(!nm3){toast('Type an item name first');return true}if(V9UI.sheet.type==='editPantry'){var pi2=PANTRY.find(function(x){return x.id===V9UI.sheet.pid});if(pi2){pi2.name=nm3;pi2.nk=ingKey(nm3);pi2.loc=V9UI.sheet.loc||'Pantry';pi2.status=V9UI.sheet.status||'in_stock';pi2.qty=(V9UI.sheet.qty||'').trim();pi2.exp=(V9UI.sheet.exp||'').trim();pi2.store=V9UI.sheet.store||'any'}}else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm3,loc:V9UI.sheet.loc||'Pantry',status:V9UI.sheet.status||'in_stock',qty:(V9UI.sheet.qty||'').trim(),exp:(V9UI.sheet.exp||'').trim(),store:V9UI.sheet.store||'any',nk:ingKey(nm3)})}savePantry();V9UI.sheet=null;render();toast('Saved to Pantry')}return true;
+  case'savePantryItem':if(V9UI.sheet){capturePantryDraft();var nm3=(V9UI.sheet.name||'').trim();if(!nm3){toast('Type an item name first');return true}if(V9UI.sheet.type==='editPantry'){var pi2=PANTRY.find(function(x){return x.id===V9UI.sheet.pid});if(pi2){pi2.name=nm3;pi2.nk=ingKey(nm3);pi2.cat=PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3);pi2.status=V9UI.sheet.status||'in_stock';pi2.qty=(V9UI.sheet.qty||'').trim();pi2.exp=(V9UI.sheet.exp||'').trim();pi2.store=V9UI.sheet.store||'any'}}else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm3,cat:PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3),status:V9UI.sheet.status||'in_stock',qty:(V9UI.sheet.qty||'').trim(),exp:(V9UI.sheet.exp||'').trim(),store:V9UI.sheet.store||'any',nk:ingKey(nm3)})}var savedCat=V9UI.sheet.type==='editPantry'?(pi2&&pi2.cat):(PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3));if(savedCat){POPEN[savedCat]=1;savePOpen()}savePantry();V9UI.sheet=null;render();toast('Saved'+(savedCat?' to '+savedCat:''))}return true;
   case'delPantryItem':if(V9UI.sheet){PANTRY=PANTRY.filter(function(x){return x.id!==V9UI.sheet.pid});savePantry();V9UI.sheet=null;render();toast('Removed')}return true;
   case'cycleStatus':var pi3=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi3){var nxt={in_stock:'low',low:'out',out:'in_stock'};pi3.status=nxt[pi3.status]||'in_stock';savePantry();render()}return true;
-  case'pantryToGroc':var pi4=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi4){var ais2=pi4.loc==='Household'?'Household':v9AisleOf(pi4.name,'');addGroceryItem({name:pi4.name,aisle:ais2,store:pi4.store||'any'});render();toast('Added '+pi4.name+(pi4.store&&pi4.store!=='any'?' ('+storeObj(pi4.store).short+')':'')+' to Grocery')}return true;
+  case'pantryToGroc':var pi4=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi4){var ais2=pi4.cat==='Household'?'Household':v9AisleOf(pi4.name,'');addGroceryItem({name:pi4.name,aisle:ais2,store:pi4.store||'any'});render();toast('Added '+pi4.name+(pi4.store&&pi4.store!=='any'?' ('+storeObj(pi4.store).short+')':'')+' to Grocery')}return true;
  }
  return false;
 }
