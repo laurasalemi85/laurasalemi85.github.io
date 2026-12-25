@@ -1,7 +1,7 @@
 {
- "name": "Recipes",
- "short_name": "Recipes",
- "description": "My recipes, grocery list and cook mode",
+ "name": "Cibo",
+ "short_name": "Cibo",
+ "description": "Recipes, meal plan, grocery list and inventory",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
