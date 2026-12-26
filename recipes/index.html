@@ -1059,6 +1059,27 @@ function findPantryByName(name){
  }
  return null;
 }
+function findPantryExact(name){
+ var nk=ingKey(name||'');if(!nk)return null;
+ for(var i=0;i<PANTRY.length;i++){
+  if((PANTRY[i].nk||ingKey(PANTRY[i].name))===nk)return PANTRY[i];
+ }
+ return null;
+}
+function groceryCoreName(name){
+ var raw=String(name||'').trim();
+ var core=(parseIng(raw).name||raw).trim();
+ core=core.replace(new RegExp('\\s+'+QN+'(?:\\s*(?:cups?|tbsps?|tsps?|oz|lbs?|pounds?|g|kg|ml|l|cans?|bags?|pints?|bunch(?:es)?|packages?|jars?))?\\s*$','i'),'').trim();
+ core=core.replace(/\s+[x×]\s*\d+\s*$/i,'').trim();
+ return core||raw;
+}
+function findPantrySameItem(name){
+ var exact=findPantryExact(name);
+ if(exact)return exact;
+ var core=groceryCoreName(name);
+ if(core&&ingKey(core)&&ingKey(core)!==ingKey(name||''))return findPantryExact(core);
+ return null;
+}
 function isInPantryStock(name){var p=findPantryByName(name);return !!(p&&p.status==='in_stock')}
 function isOnGroceryList(name){var nk=ingKey(name||'');return GROC.some(function(g){return !g.checked&&(g.nk||ingKey(g.name))===nk})}
 
@@ -1398,7 +1419,7 @@ function handleV9Click(el,e){
   case'delGroc':GROC=GROC.filter(function(x){return x.id!==el.dataset.gid});saveGroc();render();return true;
   case'clearChecked':GROC=GROC.filter(function(x){return !x.checked});saveGroc();render();toast('Cleared checked items');return true;
   case'moveCheckedToPantry':var moved=0;GROC.filter(function(x){return x.checked}).forEach(function(g){
-   var pm=findPantryByName(g.name);
+   var pm=findPantrySameItem(g.name);
    if(pm){pm.status='in_stock';if(g.store&&g.store!=='any')pm.store=g.store;if(g.qty&&!pm.qty)pm.qty=g.qty}
    else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:g.name,cat:g.aisle==='Household'?'Household':guessPantryCat(g.name),status:'in_stock',store:g.store||'any',qty:g.qty||'',exp:'',nk:ingKey(g.name)})}
    moved++;
