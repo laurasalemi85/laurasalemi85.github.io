@@ -64,7 +64,7 @@ input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;b
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw.on{box-shadow:0 0 0 2px var(--ink)}
 .em{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:20px;display:flex;align-items:center;justify-content:center}.em.on{border:2px solid var(--acc);background:var(--acc2)}
 .ico .ico-svg,.em .ico-svg,.empty .ico-svg{width:1em;height:1em;display:block;flex:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));background:#2b3531;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:14px;align-items:center;z-index:20;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:92%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#2b3531;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:14px;align-items:center;z-index:20;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:92%}
 .toast button{color:#9fe0c6;font-weight:700;padding:4px 8px}
 .empty{text-align:center;padding:28px 12px;color:var(--mut)}
 .muted{color:var(--mut);font-size:13px}
@@ -154,6 +154,31 @@ header h1{color:#111}
 .item.dragging{background:#fff;border-radius:12px;box-shadow:0 8px 20px rgba(29,78,216,.18);position:relative;z-index:3;border-top-color:transparent}
 .reord .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.dragging-row{overflow:hidden}
+/* side rotation */
+.item.rot{flex-wrap:wrap}
+.siderow{flex-basis:100%;display:flex;align-items:center;gap:8px;margin:2px 0 4px 42px;flex-wrap:wrap}
+.siderow .sl{font-size:12px;color:var(--mut);font-weight:600}
+.sideseg{display:inline-flex;background:#eef1f5;border-radius:11px;padding:2px;gap:2px}
+.sideseg .sd{min-width:62px;padding:6px 12px;border-radius:9px;font-size:13px;font-weight:700;color:#475569}
+.sideseg .sd.on{background:linear-gradient(135deg,#1d4ed8,#4338ca);color:#fff}
+.sideseg.big .sd{min-width:74px;padding:10px 14px;font-size:15px}
+.sideseg .sd:disabled{opacity:.7}
+.snote{font-size:12px;color:#0e7490;font-weight:600}
+.rotbox{margin-top:16px;background:#f5f7fa;border-radius:14px;padding:12px}
+.cal.sides .d{height:42px;flex-direction:column;gap:1px;justify-content:center;padding:2px 0}
+.cal.sides .d .dn{font-size:12px;line-height:1.1}
+.mks{display:flex;flex-direction:column;gap:1px;align-items:center}
+.mk{font-size:9px;font-weight:700;line-height:1.15;border-radius:4px;padding:0 3px;letter-spacing:.2px}
+.mk.L{background:#dbeafe;color:#1e3a8a}
+.mk.R{background:#e0e7ff;color:#3730a3}
+.mk.sk{background:#eef1f5;color:#64748b}
+.mk.plan{background:#fff;color:#1d4ed8;border:1px dashed #93c5fd}
+.cal .d.today .mk.L,.cal .d.today .mk.R,.cal .d.today .mk.plan,.cal .d.today .mk.sk{background:rgba(255,255,255,.9);color:#1e3a8a;border:0}
+.cal .d.sel{box-shadow:0 0 0 2px #1d4ed8}
+.sidebadge{font-size:12px;font-weight:700;border-radius:9px;padding:5px 9px;background:#dbeafe;color:#1e3a8a;flex:none}
+.sidebadge.sk{background:#eef1f5;color:#64748b}
+.sidebadge.plan{background:#fff;color:#1d4ed8;border:1px dashed #93c5fd}
+.future .siderow button{pointer-events:none}
 </style>
 <script>window.__ringGrad=1</script></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -263,7 +288,54 @@ function saveSlotOrder(slot,ids){ if(!S.slotOrder||typeof S.slotOrder!=="object"
 // Apply a new order of the visible rows, keeping supplements not shown today in their places.
 function applyVisibleOrder(slot,visIds){ const all=sortSlot(S.supps.filter(p=>p.times.includes(slot)),slot,p=>p.id).map(p=>p.id); const vis=new Set(visIds); let i=0;
  const next=all.map(id=>vis.has(id)&&i<visIds.length?visIds[i++]:id); for(const id of visIds) if(!next.includes(id)) next.push(id); saveSlotOrder(slot,next); }
-const status=(date,key)=>{const l=S.log[date];return l&&l[key]?l[key].s:null};
+const entry=(date,key)=>{const l=S.log[date];return l&&l[key]?l[key]:null};
+const status=(date,key)=>{const e=entry(date,key);return e&&e.s?e.s:null};
+const SIDE={L:"Left",R:"Right"};
+const otherSide=s=>s==="L"?"R":"L";
+const slotIdx=t=>SLOTS.findIndex(s=>s[0]===t);
+const rotates=p=>!!(p&&p.rotate&&p.rotate.anchorDate&&(p.rotate.anchorSide==="L"||p.rotate.anchorSide==="R"));
+const fmtD=d=>parse(d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+function abbrOf(p){ if(p&&p.abbr) return p.abbr; const letters=String(p&&p.name||"").replace(/[^A-Za-z0-9]/g,""); return (letters[0]||"?").toUpperCase(); }
+function rotatingSupps(){ return S.supps.filter(rotates); }
+// Walk scheduled doses from the anchor. Taken uses the other side next, counting the side actually used.
+// Skipped, or a past dose never marked: the next dose stays on the same side.
+// Still waiting today or later: assume it will be taken, so the dose after it shows the other side.
+// Off days are not doses, so they do not use up a side.
+// Later doses that are already logged keep the sides recorded for them.
+function sideInfo(p,date,slot){
+ if(!rotates(p)) return null;
+ const A=p.rotate.anchorDate; if(date<A) return null;
+ let side=p.rotate.anchorSide, prev=null;
+ for(let d=A; d<=date; d=addD(d,1)){
+  if(!isDue(p,d)) continue;
+  for(const t of [...p.times].sort((a,b)=>slotIdx(a)-slotIdx(b))){
+   const key=p.id+"|"+t, e=entry(d,key);
+   if(e&&e.s==="taken"&&(e.side==="L"||e.side==="R")) side=e.side;
+   else if(e&&e.planSide&&e.s!=="skipped") side=e.planSide;
+   if(d===date&&t===slot){
+    const used=e&&e.s==="taken"?(e.side||side):null;
+    return {planned:side, used, shown:used||side, prev, status:e&&e.s||null};
+   }
+   if(e&&e.s==="taken"){ const u=e.side||side; prev={date:d,status:"taken",side:u}; side=otherSide(u); }
+   else if(e&&e.s==="skipped"){ prev={date:d,status:"skipped",side}; }
+   else if(d<today()){ prev={date:d,status:"missed",side}; }
+   else { prev={date:d,status:"pending",side}; side=otherSide(side); }
+  }
+ }
+ return null;
+}
+function sideNote(si){ if(!si||!si.prev||si.status==="taken") return "";
+ const p=si.prev, when=p.date===addD(today(),-1)?"yesterday":fmtD(p.date);
+ if(p.status==="skipped") return `Same side as the dose skipped ${when}`;
+ if(p.status==="missed") return `Same side as the dose not marked ${when}`;
+ return "";
+}
+function stampTakenSides(p){ if(!rotates(p)) return;
+ for(let d=p.rotate.anchorDate; d<=today(); d=addD(d,1)){
+  if(!isDue(p,d)) continue;
+  for(const t of p.times){ const key=p.id+"|"+t, e=entry(d,key);
+   if(e&&e.s==="taken"&&e.side!=="L"&&e.side!=="R"){ const si=sideInfo(p,d,t); if(si) e.side=si.planned; } } } }
+function daySides(d){ const out=[]; for(const p of rotatingSupps()) for(const t of p.times){ if(!isDue(p,d)) continue; const key=p.id+"|"+t; const si=sideInfo(p,d,t); if(!si) continue; out.push({p,t,key,si,st:status(d,key)}); } return out; }
 function perDay(p){ const n=p.times.length, sc=p.schedule; return sc.type==="weekdays"?n*(sc.days||[]).length/7:sc.type==="interval"?n/Math.max(1,sc.every||1):n; }
 function daysLeft(p){ if(p.stock==null||p.stock==="") return null; const r=perDay(p)*(p.perDose||1); return r>0?Math.floor(p.stock/r):null; }
 function schedText(p){ const sc=p.schedule; const w=sc.type==="weekdays"?((sc.days||[]).length===7?"Daily":(sc.days||[]).map(d=>DOW[d]).join(", ")):sc.type==="interval"?(sc.every==2?"Every other day":"Every "+sc.every+" days"):"Daily";
@@ -278,11 +350,20 @@ function toast(msg,undo){ $("#toastMsg").textContent=msg; undoFn=undo||null; $("
 $("#toastUndo").onclick=()=>{ if(undoFn){undoFn();undoFn=null} $("#toast").classList.add("hide"); };
 function setStatus(date,list,s){ // list of {p,key}; returns undo
  const prev=list.map(({p,key})=>({p,key,old:S.log[date]&&S.log[date][key]?{...S.log[date][key]}:null,stock:p.stock}));
- for(const {p,key} of list){ const l=S.log[date]||(S.log[date]={}); const was=l[key]&&l[key].s;
-   if(s==null){ delete l[key]; } else l[key]={s,t:Date.now()};
+ for(const {p,key} of list){ const l=S.log[date]||(S.log[date]={}); const was=l[key]&&l[key].s; const old=l[key]||{};
+   if(s==null){ if(old.planSide) l[key]={planSide:old.planSide}; else delete l[key]; }
+   else { const n={s,t:Date.now()}; if(old.planSide) n.planSide=old.planSide;
+     if(s==="taken"&&rotates(p)){ const si=sideInfo(p,date,key.split("|")[1]); n.side=(old.planSide&&old.s!=="skipped"?old.planSide:null)||(si?si.planned:null)||"L"; }
+     l[key]=n; }
    if(p.stock!=null&&p.stock!==""){ const pd=p.perDose||1; if(was==="taken"&&s!=="taken") p.stock=+p.stock+pd; if(was!=="taken"&&s==="taken") p.stock=Math.max(0,+p.stock-pd); } }
  save(); render();
  return ()=>{ for(const x of prev){ const l=S.log[date]||(S.log[date]={}); if(x.old) l[x.key]=x.old; else delete l[x.key]; x.p.stock=x.stock; } save(); render(); };
+}
+function setSide(date,key,newSide){
+ const l=S.log[date]||(S.log[date]={}); const prev=l[key]?{...l[key]}:null; const e=l[key]||(l[key]={});
+ if(e.s==="taken") e.side=newSide; else e.planSide=newSide;
+ save(); render();
+ return ()=>{ const ll=S.log[date]||(S.log[date]={}); if(prev) ll[key]=prev; else delete ll[key]; if(S.log[date]&&!Object.keys(S.log[date]).length) delete S.log[date]; save(); render(); };
 }
 function checkLow(list){ const low=list.map(x=>x.p).filter((p,i,a)=>a.indexOf(p)===i).filter(p=>{const d=daysLeft(p);return d!=null&&d<=7}); return low.length?" · "+low.map(p=>p.name).join(", ")+" running low":""; }
 // ---- Today ----
@@ -307,17 +388,24 @@ function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today
  if(!total) html+=`<div class="card empty">Rest day, nothing is scheduled.</div>`;
  for(const [k,n,ic] of SLOTS){ const g=sortSlot(doses.filter(x=>x.slot===k),k,x=>x.p.id); if(!g.length) continue; const pending=g.filter(x=>!status(date,x.key));
   const reo=REORDER===k;
-  const done=!pending.length, col=done&&!EXP.has(date+k)&&!reo;
+  const done=!pending.length, hasRot=g.some(x=>rotates(x.p)), col=done&&!EXP.has(date+k)&&!reo&&!hasRot;
   const reoBtn=g.length>1||reo?`<button class="btn sm reo ${reo?"done":""}" ${reo?`data-reorderdone="1"`:`data-reorder="${k}"`}>${reo?"Done":"Reorder"}</button>`:"";
   html+=`<div class="card ${col?"col":""} ${reo?"reord":""}" data-slot="${k}"><div class="slot-h" ${done&&!reo?`data-toggle="${k}"`:""}><div><b>${ic} ${n}</b><small>${esc(S.slotTimes[k])}</small></div><div class="slot-acts">${reoBtn}${reo?"":pending.length?`<button class="btn sm" data-takeall="${k}">Take all (${pending.length})</button>`:`<span class="muted">✓ Done${col?` (${g.length}) ▾`:" ▴"}</span>`}</div></div>`;
   if(reo) html+=`<p class="reo-hint">Drag ≡ or use the arrows to set the order you take them. Tap Done when finished.</p>`;
   g.forEach((x,i)=>{ const st=status(date,x.key), p=x.p;
    if(reo){ html+=`<div class="item" data-rid="${p.id}"><button type="button" class="drag" data-drag="${k}" aria-label="Drag ${esc(p.name)}">≡</button><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid"><b>${esc(p.name)}</b><small>${esc(doseText(p))}</small></div><div class="ordbtns"><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="-1" ${i===0?"disabled":""} aria-label="Move ${esc(p.name)} up">▲</button><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="1" ${i===g.length-1?"disabled":""} aria-label="Move ${esc(p.name)} down">▼</button></div></div>`; return; }
-   html+=`<div class="item ${st?"done":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)}</b><small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button></div>`; });
+   const si=rotates(p)?sideInfo(p,date,x.slot):null;
+   let side="";
+   if(si&&st==="skipped") side=`<div class="siderow"><span class="sl">Skipped · the next dose stays ${SIDE[si.planned]}</span></div>`;
+   else if(si){ const sel=si.shown; const btn=s=>`<button type="button" class="sd ${sel===s?"on":""}" ${fut?"disabled":""} data-side="${s}" data-skey="${x.key}" aria-pressed="${sel===s}" aria-label="${SIDE[s]} side for ${esc(p.name)}">${SIDE[s]}</button>`;
+    const note=sideNote(si); side=`<div class="siderow"><span class="sl">${st==="taken"?"Used":"Side"}</span><div class="sideseg">${btn("L")}${btn("R")}</div>${note?`<span class="snote">${esc(note)}</span>`:""}</div>`; }
+   html+=`<div class="item ${st?"done":""} ${si?"rot":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)}</b><small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button>${side}</div>`; });
   html+=`</div>`; }
  html+=feelCardHtml(date,fut);
  $("#todayList").innerHTML=html; }
-document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-edit],[data-go],[data-toggle],[data-day],[data-pip],[data-cal],[data-chart],[data-feeltoggle]"); if(!t) return; const date=VIEWDATE||today();
+document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-edit],[data-go],[data-toggle],[data-day],[data-pip],[data-cal],[data-calday],[data-chart],[data-feeltoggle],[data-side]"); if(!t) return; const date=VIEWDATE||today();
+ if(t.dataset.side){ if(date>today()) return; const x=dosesOn(date).find(x=>x.key===t.dataset.skey); if(!x) return; const si=sideInfo(x.p,date,x.slot); if(!si||si.shown===t.dataset.side) return;
+  const u=setSide(date,x.key,t.dataset.side); toast(`${x.p.name}: ${SIDE[t.dataset.side]} side`,u); return; }
  if(t.dataset.reorder){ REORDER=t.dataset.reorder; renderToday(); return; }
  if(t.dataset.reorderdone){ REORDER=null; renderToday(); return; }
  if(t.dataset.move){ const slot=t.dataset.mslot, card=t.closest(".card"); const ids=[...card.querySelectorAll(".item[data-rid]")].map(el=>el.dataset.rid); const i=ids.indexOf(t.dataset.move), j=i+(+t.dataset.dir);
@@ -330,8 +418,8 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-ed
  if(t.dataset.edit){ openEditor(S.supps.find(p=>p.id===t.dataset.edit)); return; }
  if(t.dataset.tap){ const x=dosesOn(date).find(x=>x.key===t.dataset.tap); if(!x) return; const st=status(date,x.key);
    if(st){ const u=setStatus(date,[x],null); toast((st==="taken"?"Unmarked ":"Unskipped ")+x.p.name,u); }
-   else { const u=setStatus(date,[x],"taken"); toast("✓ "+x.p.name+" taken"+checkLow([x]),u); } return; }
- if(t.dataset.skip){ const x=dosesOn(date).find(x=>x.key===t.dataset.skip); if(!x) return; const u=setStatus(date,[x],"skipped"); toast("Skipped "+x.p.name,u); return; }
+   else { const u=setStatus(date,[x],"taken"); const si=rotates(x.p)?sideInfo(x.p,date,x.slot):null; toast("✓ "+x.p.name+" taken"+(si&&si.used?" · "+SIDE[si.used]+" side":"")+checkLow([x]),u); } return; }
+ if(t.dataset.skip){ const x=dosesOn(date).find(x=>x.key===t.dataset.skip); if(!x) return; const u=setStatus(date,[x],"skipped"); const si=rotates(x.p)?sideInfo(x.p,date,x.slot):null; toast("Skipped "+x.p.name+(si?" · next dose stays "+SIDE[si.planned]:""),u); return; }
  if(t.dataset.takeall){ const g=dosesOn(date).filter(x=>x.slot===t.dataset.takeall&&!status(date,x.key)); const u=setStatus(date,g,"taken"); toast(`✓ ${SLOTNAME[t.dataset.takeall]}: ${g.length} taken`+checkLow(g),u); return; }
  if(t.id==="sampleBtn"||t.id==="sampleBtn2"){ loadSample(); return; }
  if(t.id==="clearSample"){ S=blank(); save(); render(); toast("Sample cleared"); return; }
@@ -342,6 +430,7 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-ed
  if(t.dataset.feeltoggle){ FEEL_OPEN=!FEEL_OPEN; renderToday(); return; }
  if(t.dataset.pip){ const k=t.dataset.pip, n=+t.dataset.n; const cur=dayFeel(date)[k]; setFeel(date,k,cur===n?null:n); renderToday(); if(!$("#v-stats").classList.contains("hide")) renderStats(); return; }
  if(t.dataset.cal){ CALMONTH=addMonth(CALMONTH||monthOf(today()),+t.dataset.cal); renderStats(); return; }
+ if(t.dataset.calday){ CALDAY=t.dataset.calday; renderStats(); return; }
  if(t.dataset.chart){ CHARTMODE=t.dataset.chart; renderStats(); return; }
  if(t.id==="dayPrev"||t.id==="dayNext"){ const nd=addD(date,t.id==="dayNext"?1:-1); VIEWDATE=nd===today()?null:nd; renderToday(); return; }
  if(date>today()&&(t.dataset.tap||t.dataset.skip||t.dataset.takeall)) return;
@@ -380,7 +469,7 @@ function adherence(days,p){ let due=0,tk=0; const t=today(); for(let i=0;i<days;
 
 const FEEL_POS=[["energy","Energy"],["sleep","Sleep"],["mood","Mood"]];
 const FEEL_SYM=[["gi","GI"],["pelvic","Pelvic pain"],["headache","Headache"]];
-let FEEL_OPEN=false, CALMONTH=null, CHARTMODE="feel";
+let FEEL_OPEN=false, CALMONTH=null, CALDAY=null, CHARTMODE="feel";
 function monthOf(d){return d.slice(0,7)}
 function addMonth(ym,n){const [y,m]=ym.split("-").map(Number);const dt=new Date(y,m-1+n,1);return dt.getFullYear()+"-"+pad(dt.getMonth()+1)}
 function monthLabel(ym){const [y,m]=ym.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"})}
@@ -456,16 +545,37 @@ function renderStats(){ if(!S.supps.length){ $("#statsBody").innerHTML=`<div cla
  let html=`<div class="card ring" style="padding:12px"><svg width="58" height="58" viewBox="0 0 64 64" style="width:58px;height:58px"><circle cx="32" cy="32" r="26" fill="none" stroke="#e3eaf1" stroke-width="7"/><defs><linearGradient id="rgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#rgw)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="#0f1b2d">${w.pct==null?"–":w.pct+"%"}</text></svg><div><div class="muted" style="font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase">This week</div><div class="week-pct">${w.pct==null?"No doses":w.pct+"% taken"}</div><span class="muted">${w.due?w.tk+" of "+w.due+" doses":"Nothing scheduled yet"}${w.sk?" · "+w.sk+" skipped":""}${overallStreak()?" · "+overallStreak()+" day streak 🔥":""}</span></div></div>`;
  const [yy,mm]=CALMONTH.split("-").map(Number); const firstDow=new Date(yy,mm-1,1).getDay(); const nDays=new Date(yy,mm,0).getDate();
  const canNext=CALMONTH<monthOf(t);
- html+=`<h2 style="margin-top:16px">Calendar</h2><div class="card" style="padding:10px 12px 8px"><div class="calnav"><button type="button" data-cal="-1" aria-label="Previous month">‹</button><b>${esc(monthLabel(CALMONTH))}</b><button type="button" data-cal="1" aria-label="Next month" ${canNext?"":"disabled"}>›</button></div><div class="cal">`;
+ const showSides=rotatingSupps().length>0;
+ if(showSides&&(!CALDAY||CALDAY>t||monthOf(CALDAY)!==CALMONTH)){ const yest=addD(t,-1); CALDAY=monthOf(t)===CALMONTH?(monthOf(yest)===CALMONTH?yest:t):CALMONTH+"-01"; }
+ if(showSides&&CALDAY>t) CALDAY=t;
+ html+=`<h2 style="margin-top:16px">Calendar</h2><div class="card" style="padding:10px 12px 8px"><div class="calnav"><button type="button" data-cal="-1" aria-label="Previous month">‹</button><b>${esc(monthLabel(CALMONTH))}</b><button type="button" data-cal="1" aria-label="Next month" ${canNext?"":"disabled"}>›</button></div><div class="cal${showSides?" sides":""}">`;
  html+=["S","M","T","W","T","F","S"].map(x=>`<div class="dow">${x}</div>`).join("");
  for(let i=0;i<firstDow;i++) html+=`<div class="d empty"></div>`;
  for(let day=1;day<=nDays;day++){ const d=CALMONTH+"-"+pad(day); const st=d<=t?dayState(d):null; let cls="d";
   if(d>t) cls+=" fut"; else if(d===t) cls+=" today"; else if(st){ const f=st.tk/st.n; cls+=f===1?" taken":f>0?" part":" miss"; }
-  html+=`<button type="button" class="${cls}" ${d<=t?`data-day="${d}"`:""} ${d>t?"disabled":""}>${day}</button>`; }
- html+=`</div><div class="legend"><span><i style="background:#d4f4fb"></i>Taken</span><span><i style="background:#eef0ff"></i>Partial</span><span><i style="background:#fde8e4"></i>Missed</span><span><i style="background:linear-gradient(135deg,#06b6d4,#6366f1)"></i>Today</span></div><p class="muted" style="margin:6px 0 0">Tap a day to view or fix it.</p></div>`;
+  if(showSides&&d===CALDAY) cls+=" sel";
+  if(showSides){ let marks="";
+   if(d<=t){ marks=daySides(d).map(x=>{ const ab=abbrOf(x.p);
+     if(x.st==="taken"){ const s=x.si.used||x.si.planned; return `<span class="mk ${s}">${esc(ab)} ${s}</span>`; }
+     if(x.st==="skipped"||d<t) return `<span class="mk sk">${esc(ab)} –</span>`;
+     return `<span class="mk plan">${esc(ab)} ${x.si.planned}</span>`; }).join(""); }
+   html+=`<button type="button" class="${cls}" ${d<=t?`data-calday="${d}"`:""} ${d>t?"disabled":""}><span class="dn">${day}</span><span class="mks">${marks}</span></button>`; }
+  else html+=`<button type="button" class="${cls}" ${d<=t?`data-day="${d}"`:""} ${d>t?"disabled":""}>${day}</button>`; }
+ html+=`</div><div class="legend"><span><i style="background:#d4f4fb"></i>Taken</span><span><i style="background:#eef0ff"></i>Partial</span><span><i style="background:#fde8e4"></i>Missed</span><span><i style="background:linear-gradient(135deg,#06b6d4,#6366f1)"></i>Today</span></div>`;
+ if(showSides) html+=`<p class="muted" style="margin:6px 0 0">${rotatingSupps().map(p=>`<b>${esc(abbrOf(p))}</b> = ${esc(p.name)}`).join(" · ")}. <b>L</b> Left, <b>R</b> Right, – skipped. Tap a day for details.</p></div>`;
+ else html+=`<p class="muted" style="margin:6px 0 0">Tap a day to view or fix it.</p></div>`;
+ if(showSides&&CALDAY){ const all=dosesOn(CALDAY);
+  html+=`<div class="card" id="dayDetail"><div class="slot-h"><div><b>${esc(parse(CALDAY).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))}</b></div><button class="btn sm" data-day="${CALDAY}">Open day</button></div>`;
+  if(!all.length) html+=`<p class="muted">Nothing was scheduled.</p>`;
+  for(const x of all){ const st=status(CALDAY,x.key); const si=rotates(x.p)?sideInfo(x.p,CALDAY,x.slot):null;
+   const right=st==="taken"?"✓ Taken":st==="skipped"?"Skipped":CALDAY===t?"Not yet":"Not marked";
+   let sideTxt="";
+   if(si){ if(st==="taken") sideTxt=`<span class="sidebadge">${SIDE[si.used||si.planned]} side</span>`; else if(st==="skipped") sideTxt=`<span class="sidebadge sk">${SIDE[si.planned]} was due</span>`; else sideTxt=`<span class="sidebadge plan">${SIDE[si.planned]} planned</span>`; }
+   html+=`<div class="item"><div class="ico" style="background:${x.p.color}">${iconHTML(iconOf(x.p))}</div><div class="mid"><b>${esc(x.p.name)}</b><small>${esc(SLOTNAME[x.slot])} · ${right}</small></div>${sideTxt}</div>`; }
+  html+=`</div>`; }
  html+=`<h2>By supplement</h2><div class="card">`;
  const list=[...S.supps].sort((a,b)=>(active(b)-active(a))||a.name.localeCompare(b.name));
- for(const p of list){ const a=adherence(30,p), st=suppStreak(p); html+=`<div class="item"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid"><b>${esc(p.name)}${p.paused?" <span class='tag s'>paused</span>":ended(p)?" <span class='tag'>finished</span>":""}</b><small>${a==null?"–":a+"% in 30d"} · best ${best(p)}</small></div><div class="streak-n"><b>🔥 ${st} day${st===1?"":"s"}</b><small>streak</small></div></div>`; }
+ for(const p of list){ const a=adherence(30,p), st=suppStreak(p); html+=`<div class="item"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid"><b>${esc(p.name)}${p.paused?" <span class='tag s'>paused</span>":ended(p)?" <span class='tag'>finished</span>":""}</b><small>${a==null?"–":a+"% in 30d"} · best ${best(p)}${rotates(p)?" · rotates sides":""}</small></div><div class="streak-n"><b>🔥 ${st} day${st===1?"":"s"}</b><small>streak</small></div></div>`; }
  html+=`</div>`+feelChartHtml();
  $("#statsBody").innerHTML=html; }
 
@@ -480,11 +590,21 @@ function renderSupply(){ if(!S.supps.length){ $("#supplyBody").innerHTML=`<div c
   html+=`</div>`; }
  $("#supplyBody").innerHTML=html; }
 // ---- editor ----
-function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:uid(),name:"",dose:"",unit:"mg",form:"capsule",color:COLORS[0],icon:"💊",schedule:{type:"daily",days:[1,2,3,4,5],every:2,start:today()},times:["morning"],food:"any",stock:"",perDose:1,bottle:"",notes:"",created:today()}; if(ICON_GONE.includes(p.icon))p.icon="💊"; {const g=formGlyph(p.form);if(g&&(p.icon==="💊"||!p.icon))p.icon=g}
+function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:uid(),name:"",dose:"",unit:"mg",form:"capsule",color:COLORS[0],icon:"💊",schedule:{type:"daily",days:[1,2,3,4,5],every:2,start:today()},times:["morning"],food:"any",stock:"",perDose:1,bottle:"",notes:"",created:today(),rotate:null}; if(ICON_GONE.includes(p.icon))p.icon="💊"; {const g=formGlyph(p.form);if(g&&(p.icon==="💊"||!p.icon))p.icon=g}
  const sc=p.schedule; sc.days=sc.days||[1,2,3,4,5]; sc.every=sc.every||2; sc.start=sc.start||p.created||today();
+ const rot={on:rotates(p), anchorDate:(p.rotate&&p.rotate.anchorDate)||today(), anchorSide:(p.rotate&&p.rotate.anchorSide)||""};
  const chip=(on,attr,label)=>`<button type="button" class="chip ${on?"on":""}" ${attr}>${label}</button>`;
  $("#sheetBody").innerHTML=`<h3>${isNew?"Add supplement":"Edit supplement"}<button class="btn sm ghost" id="edCancel">Cancel</button></h3>
  <label class="f">Name</label><input id="edName" value="${esc(p.name)}" placeholder="e.g. Vitamin D3" autocomplete="off">
+ <div class="rotbox" id="rotBox">
+  <div class="srow" style="border-top:0;padding-top:0"><div><div class="lbl">Rotate sides</div><div class="muted" style="font-size:12px;margin-top:1px">For injections and patches that switch Left and Right</div></div>
+   <button type="button" class="toggle ${rot.on?"on":""}" id="edRotate" role="switch" aria-checked="${rot.on}" aria-label="Rotate sides"><i></i></button></div>
+  <div id="rotDetails" class="${rot.on?"":"hide"}">
+   <label class="f">Start from a dose you know</label>
+   <div class="row" style="align-items:center"><input id="edAnchorDate" type="date" value="${rot.anchorDate}" aria-label="Date of known dose"><div class="sideseg big"><button type="button" class="sd ${rot.anchorSide==="L"?"on":""}" data-anchor="L">Left</button><button type="button" class="sd ${rot.anchorSide==="R"?"on":""}" data-anchor="R">Right</button></div></div>
+   <p class="muted" id="rotHelp" style="margin:8px 0 0">Pick the date and side of a dose you remember. Later doses switch sides each time one is taken. A skipped dose keeps the same side for the next one, and an off day doesn't use up a side.</p>
+  </div>
+ </div>
  <div class="row"><div><label class="f">Dose</label><input id="edDose" inputmode="decimal" value="${esc(p.dose)}" placeholder="2000"></div><div><label class="f">Unit</label><select id="edUnit">${UNITS.map(u=>`<option ${u===p.unit?"selected":""}>${u}</option>`).join("")}</select></div></div>
  <label class="f">Form</label><div class="chips" id="edForm">${FORMS.map(f=>chip(f===p.form,`data-v="${f}"`,f)).join("")}</div>
  <label class="f">Color & icon</label><div class="chips" id="edColor">${COLORS.map(c=>`<button type="button" class="sw ${c===p.color?"on":""}" data-v="${c}" style="background:${c}" aria-label="color"></button>`).join("")}</div>
@@ -510,6 +630,8 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
  $("#edEnd").onchange=()=>markDur($("#edEnd").value?"x":"0"); $("#edEndClr").onclick=()=>{ $("#edEnd").value=""; markDur("0"); };
  function upd(){ $("#edDaysWrap").classList.toggle("hide",sc.type!=="weekdays"); $("#edEveryWrap").classList.toggle("hide",sc.type!=="interval"); }
  upd(); $("#sheet").classList.remove("hide"); document.body.style.overflow="hidden";
+ $("#edRotate").onclick=()=>{ rot.on=!rot.on; $("#edRotate").classList.toggle("on",rot.on); $("#edRotate").setAttribute("aria-checked",rot.on); $("#rotDetails").classList.toggle("hide",!rot.on); };
+ $$("[data-anchor]").forEach(b=>b.onclick=()=>{ rot.anchorSide=b.dataset.anchor; $$("[data-anchor]").forEach(x=>x.classList.toggle("on",x===b)); });
  $("#edCancel").onclick=closeSheet;
  $("#edSave").onclick=()=>{ p.name=$("#edName").value.trim(); p.dose=$("#edDose").value.trim(); p.unit=$("#edUnit").value; p.notes=$("#edNotes").value.trim();
   const st=$("#edStock").value; p.stock=st===""?"":Math.max(0,Math.round(+st)); p.perDose=Math.max(1,Math.round(+$("#edPer").value||1)); p.bottle=$("#edBottle").value?Math.round(+$("#edBottle").value):"";
@@ -518,9 +640,16 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
   if(!p.times.length) return void($("#edErr").textContent="Pick at least one time of day.");
   if(sc.type==="weekdays"&&!sc.days.length) return void($("#edErr").textContent="Pick at least one day.");
   if(p.end&&p.end<(sc.type==="interval"?sc.start:(isNew?today():sc.start||today()))) return void($("#edErr").textContent="Last day can\u2019t be before it starts.");
+  if(rot.on){ rot.anchorDate=$("#edAnchorDate").value; if(!rot.anchorDate) return void($("#edErr").textContent="Pick the date of a dose you know."); if(!rot.anchorSide) return void($("#edErr").textContent="Pick Left or Right for that dose.");
+   const probeStart=sc.start&&sc.start<rot.anchorDate?sc.start:rot.anchorDate;
+   const probe=Object.assign({},p,{paused:false,schedule:Object.assign({},sc,{start:probeStart})}); if(!isDue(probe,rot.anchorDate)) return void($("#edErr").textContent="That date isn't a scheduled day for this supplement. Pick a day it was due.");
+   p.rotate={anchorDate:rot.anchorDate,anchorSide:rot.anchorSide}; }
+  else p.rotate=null;
   p.times.sort((a,b)=>SLOTS.findIndex(s=>s[0]===a)-SLOTS.findIndex(s=>s[0]===b)); sc.days.sort();
   if(sc.type!=="interval"&&isNew) sc.start=today();
+  if(p.rotate&&p.rotate.anchorDate&&(!sc.start||p.rotate.anchorDate<sc.start)) sc.start=p.rotate.anchorDate;
   const i=S.supps.findIndex(x=>x.id===p.id); if(i>=0) S.supps[i]=p; else S.supps.push(p);
+  if(rotates(p)) stampTakenSides(p);
   save(); closeSheet(); render(); renderSettings(); toast(isNew?`Added ${p.name}`:`Saved ${p.name}`); };
  if(!isNew){ $("#edPause").onclick=()=>{ const o=S.supps.find(x=>x.id===p.id); o.paused=!o.paused; save(); closeSheet(); render(); toast(o.paused?`Paused ${o.name}`:`Resumed ${o.name}`); };
   let arm=false; $("#edDel").onclick=e=>{ if(!arm){arm=true;e.target.textContent="Tap again to delete";setTimeout(()=>{arm=false;e.target.textContent="Delete"},3500);return}
