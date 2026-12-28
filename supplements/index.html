@@ -407,9 +407,9 @@ function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today
  if(!total) html+=`<div class="card empty">Rest day, nothing is scheduled.</div>`;
  for(const [k,n,ic] of SLOTS){ const g=sortSlot(doses.filter(x=>x.slot===k),k,x=>x.p.id); if(!g.length) continue; const pending=g.filter(x=>!status(date,x.key));
   const reo=REORDER===k;
-  const done=!pending.length, hasRot=g.some(x=>rotates(x.p)), col=done&&!EXP.has(date+k)&&!reo&&!hasRot;
+  const done=!pending.length, col=done&&!EXP.has(date+k)&&!reo;
   const reoBtn=g.length>1||reo?`<button class="btn sm reo ${reo?"done":""}" ${reo?`data-reorderdone="1"`:`data-reorder="${k}"`}>${reo?"Done":"Reorder"}</button>`:"";
-  html+=`<div class="card ${col?"col":""} ${reo?"reord":""}" data-slot="${k}"><div class="slot-h" ${done&&!reo?`data-toggle="${k}"`:""}><div><b>${ic} ${n}</b><small>${esc(S.slotTimes[k])}</small></div><div class="slot-acts">${reoBtn}${reo?"":pending.length?`<button class="btn sm" data-takeall="${k}">Take all (${pending.length})</button>`:`<span class="muted">✓ Done${col?` (${g.length}) ▾`:" ▴"}</span>`}</div></div>`;
+  html+=`<div class="card ${col?"col":""} ${reo?"reord":""}" data-slot="${k}"><div class="slot-h" ${done&&!reo?`data-toggle="${k}"`:""}><div><b>${ic} ${n}</b></div><div class="slot-acts">${reoBtn}${reo?"":pending.length?`<button class="btn sm" data-takeall="${k}">Take all (${pending.length})</button>`:`<span class="muted">✓ Done${col?` (${g.length}) ▾`:" ▴"}</span>`}</div></div>`;
   if(reo) html+=`<p class="reo-hint">Drag ≡ or use the arrows to set the order you take them. Tap Done when finished.</p>`;
   g.forEach((x,i)=>{ const st=status(date,x.key), p=x.p;
    if(reo){ html+=`<div class="item" data-rid="${p.id}"><button type="button" class="drag" data-drag="${k}" aria-label="Drag ${esc(p.name)}">≡</button><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid"><b>${esc(p.name)}</b><small>${esc(doseText(p))}</small></div><div class="ordbtns"><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="-1" ${i===0?"disabled":""} aria-label="Move ${esc(p.name)} up">▲</button><button type="button" data-move="${p.id}" data-mslot="${k}" data-dir="1" ${i===g.length-1?"disabled":""} aria-label="Move ${esc(p.name)} down">▼</button></div></div>`; return; }
@@ -656,7 +656,7 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
   $("#exactRows").innerHTML=slots.map(([k,n,ic])=>{ const on=!!exactDraft[k]; const val=exactDraft[k]||defaultExact(k);
    return `<div class="exrow"><span class="exn">${ic} ${n}</span><div class="exr">${on?clockPicker(k,n,val):`<span class="off">Off</span>`}<button type="button" class="toggle ${on?"on":""}" data-exact-toggle="${k}" role="switch" aria-checked="${on}" aria-label="Exact time for ${n}"><i></i></button></div></div>`; }).join("") || `<p class="exhelp">Pick a time of day first.</p>`;
   $$("[data-exact-toggle]").forEach(b=>b.onclick=()=>{ const k=b.dataset.exactToggle; if(exactDraft[k]) delete exactDraft[k]; else exactDraft[k]=defaultExact(k); drawExact(); });
-  $$("[data-clock]").forEach(sel=>sel.onchange=()=>{ const k=sel.dataset.clock; const row=sel.closest(".exrow"); const h=+row.querySelector('[data-part="h"]').value; const m=row.querySelector('[data-part="m"]').value; const ap=row.querySelector('[data-part="ap"]').value; let hh=h%12; if(ap==="PM") hh+=12; exactDraft[k]=pad(hh)+":"+m; });
+  $$("#exactRows [data-clock]").forEach(sel=>sel.onchange=()=>{ const k=sel.dataset.clock; const row=sel.closest(".exrow"); const h=+row.querySelector('[data-part="h"]').value; const m=row.querySelector('[data-part="m"]').value; const ap=row.querySelector('[data-part="ap"]').value; let hh=h%12; if(ap==="PM") hh+=12; exactDraft[k]=pad(hh)+":"+m; });
  }
  $$("#edTimes [data-v]").forEach(b=>b.onclick=()=>{ const v=b.dataset.v; const i=p.times.indexOf(v); i>=0?p.times.splice(i,1):p.times.push(v); b.classList.toggle("on",i<0); if(i>=0) delete exactDraft[v]; drawExact(); });
  drawExact();
