@@ -179,6 +179,20 @@ body.dragging-row{overflow:hidden}
 .sidebadge.sk{background:#eef1f5;color:#64748b}
 .sidebadge.plan{background:#fff;color:#1d4ed8;border:1px dashed #93c5fd}
 .future .siderow button{pointer-events:none}
+/* exact times */
+.timebadge{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;vertical-align:1px;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px;background:#e6f0ff;color:#1d4ed8;white-space:nowrap;flex:none}
+.nameline{display:flex;align-items:center;gap:6px;min-width:0}
+.nameline b{flex:0 1 auto;min-width:0}
+.exbox{margin-top:10px;background:#f5f7fa;border-radius:14px;padding:12px}
+.exrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #e3e8ef}
+.exrow:first-child{border-top:0}
+.exrow .exn{font-weight:600;font-size:14px}
+.exrow .exr{display:flex;align-items:center;gap:8px}
+.exrow .off{font-size:13px;color:var(--mut)}
+.exhelp{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.4}
+.clockpick{display:flex;align-items:center;gap:3px}
+.clockpick select{width:auto;min-width:52px;padding:8px 6px;font-size:16px;border-radius:10px;background:#fff}
+.clockpick span{font-weight:700;color:#334155}
 </style>
 <script>window.__ringGrad=1</script></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -344,6 +358,11 @@ const doseText=p=>{ const hasD=p.dose!==""&&p.dose!=null, per=+(p.perDose||1);
  if(p.form&&p.unit===p.form){ const n=per>1?per:(hasD?+p.dose||1:1); return n+" "+fword(p.form,n); }
  const amt=hasD?p.dose+" "+p.unit:""; const cnt=p.form?per+" "+fword(p.form,per):(per>1?per+" pills":"");
  return [amt,cnt].filter(Boolean).join(" · "); };
+function exactOf(p,slot){ const e=p&&p.exactTimes&&p.exactTimes[slot]; return e||null; }
+function fmtClock(hhmm){ const [h,m]=String(hhmm).split(":").map(Number); if(!Number.isFinite(h)||!Number.isFinite(m)) return ""; const ap=h>=12?"PM":"AM"; return (h%12||12)+":"+pad(m)+" "+ap; }
+function defaultExact(slot){ return (S.slotTimes&&S.slotTimes[slot])||({morning:"08:00",lunch:"12:30",evening:"19:15",bedtime:"22:00"})[slot]||"19:15"; }
+function clockPicker(k,n,val){ const [H,M]=String(val||defaultExact(k)).split(":").map(Number); const ap=H>=12?"PM":"AM"; const h12=H%12||12; const hours=[12,1,2,3,4,5,6,7,8,9,10,11]; const mins=[]; for(let i=0;i<60;i+=5) mins.push(pad(i)); if(Number.isFinite(M)&&!mins.includes(pad(M))) mins.push(pad(M)); mins.sort();
+ return `<div class="clockpick" data-exact-time="${k}"><select data-clock="${k}" data-part="h" aria-label="Hour for ${n}">${hours.map(h=>`<option ${h===h12?"selected":""}>${h}</option>`).join("")}</select><span>:</span><select data-clock="${k}" data-part="m" aria-label="Minute for ${n}">${mins.map(m=>`<option ${m===pad(M)?"selected":""}>${m}</option>`).join("")}</select><select data-clock="${k}" data-part="ap" aria-label="AM or PM for ${n}"><option ${ap==="AM"?"selected":""}>AM</option><option ${ap==="PM"?"selected":""}>PM</option></select></div>`; }
 // ---- actions ----
 let undoFn=null,toastT=null;
 function toast(msg,undo){ $("#toastMsg").textContent=msg; undoFn=undo||null; $("#toastUndo").classList.toggle("hide",!undo); $("#toast").classList.remove("hide"); clearTimeout(toastT); toastT=setTimeout(()=>$("#toast").classList.add("hide"),undo?6000:3500); }
@@ -399,7 +418,9 @@ function renderToday(){ const date=VIEWDATE||today(); const isToday=date===today
    if(si&&st==="skipped") side=`<div class="siderow"><span class="sl">Skipped · the next dose stays ${SIDE[si.planned]}</span></div>`;
    else if(si){ const sel=si.shown; const btn=s=>`<button type="button" class="sd ${sel===s?"on":""}" ${fut?"disabled":""} data-side="${s}" data-skey="${x.key}" aria-pressed="${sel===s}" aria-label="${SIDE[s]} side for ${esc(p.name)}">${SIDE[s]}</button>`;
     const note=sideNote(si); side=`<div class="siderow"><span class="sl">${st==="taken"?"Used":"Side"}</span><div class="sideseg">${btn("L")}${btn("R")}</div>${note?`<span class="snote">${esc(note)}</span>`:""}</div>`; }
-   html+=`<div class="item ${st?"done":""} ${si?"rot":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}"><b>${esc(p.name)}</b><small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button>${side}</div>`; });
+   const xt=exactOf(p,x.slot); const badge=xt?`<span class="timebadge" aria-label="Exact time ${esc(fmtClock(xt))}">${esc(fmtClock(xt))}</span>`:"";
+   const nameHtml=badge?`<div class="nameline"><b>${esc(p.name)}</b>${badge}</div>`:`<b>${esc(p.name)}</b>`;
+   html+=`<div class="item ${st?"done":""} ${si?"rot":""}"><div class="ico" style="background:${p.color}">${iconHTML(iconOf(p))}</div><div class="mid" data-edit="${p.id}">${nameHtml}<small>${esc(doseText(p))}${p.food==="with"?" · 🍽 with food":p.food==="without"?" · empty stomach":""}${st==="skipped"?" · skipped":""}</small></div>${st?"":`<button class="skip" data-skip="${x.key}">Skip</button>`}<button class="check ${st==="taken"?"on":st==="skipped"?"sk":""}" data-tap="${x.key}" aria-label="Mark ${esc(p.name)} taken">${st==="taken"?"✓":st==="skipped"?"–":""}</button>${side}</div>`; });
   html+=`</div>`; }
  html+=feelCardHtml(date,fut);
  $("#todayList").innerHTML=html; }
@@ -613,6 +634,11 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
  <div id="edDaysWrap" style="margin-top:8px"><div class="chips" id="edDays">${DOW.map((d,i)=>chip(sc.days.includes(i),`data-v="${i}"`,d)).join("")}</div></div>
  <div id="edEveryWrap" class="row" style="margin-top:8px;align-items:center"><span>Every</span><input id="edEvery" type="number" min="2" max="60" value="${sc.every}"><span>days, from</span><input id="edStart" type="date" value="${sc.start}"></div>
  <label class="f">Time of day (pick one or more)</label><div class="chips" id="edTimes">${SLOTS.map(([k,n,ic])=>chip(p.times.includes(k),`data-v="${k}"`,ic+" "+n)).join("")}</div>
+ <div class="exbox" id="exactBox">
+  <div class="lbl">Exact time <span class="muted" style="font-weight:500">(optional)</span></div>
+  <div class="exhelp" style="margin-top:2px">Leave this off to keep just Morning, Lunch, Evening, or Bedtime. Turn it on to show a clock time, such as 7:15 PM, next to the item.</div>
+  <div id="exactRows"></div>
+ </div>
  <label class="f">How long</label><div class="chips" id="edDur">${chip(!p.end,'data-v="0"',"Ongoing")}${[7,14,30].map(n=>chip(false,`data-v="${n}"`,n+" days")).join("")}</div>
  <div class="row" style="margin-top:8px;align-items:center"><span>Last day</span><input id="edEnd" type="date" value="${p.end||""}"><button type="button" class="btn sm ghost" id="edEndClr">Clear</button></div>
  <label class="f">Food</label><div class="chips" id="edFood">${chip(p.food==="with",'data-v="with"',"With food")}${chip(p.food==="without",'data-v="without"',"Empty stomach")}${chip(p.food==="any",'data-v="any"',"Doesn't matter")}</div>
@@ -624,7 +650,16 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
  const single=(id,key,set)=>$$(`#${id} [data-v]`).forEach(b=>b.onclick=()=>{ $$(`#${id} [data-v]`).forEach(x=>x.classList.remove("on")); b.classList.add("on"); set(b.dataset.v); upd(); });
  const multi=(id,arr,num)=>$$(`#${id} [data-v]`).forEach(b=>b.onclick=()=>{ const v=num?+b.dataset.v:b.dataset.v; const i=arr.indexOf(v); i>=0?arr.splice(i,1):arr.push(v); b.classList.toggle("on",i<0); });
  single("edForm",0,v=>{p.form=v;const ic=formGlyph(v)||((v==="subq"||v==="IM")?"💉":"");if(ic&&p.icon==="💊"){p.icon=ic;document.querySelectorAll("#edIcon .em").forEach(b=>b.classList.toggle("on",b.dataset.v===ic));}}); single("edColor",0,v=>p.color=v); single("edIcon",0,v=>p.icon=v); single("edType",0,v=>sc.type=v); single("edFood",0,v=>p.food=v);
- multi("edDays",sc.days,true); multi("edTimes",p.times,false);
+ multi("edDays",sc.days,true);
+ const exactDraft=Object.assign({}, p.exactTimes||{});
+ function drawExact(){ const slots=SLOTS.filter(([k])=>p.times.includes(k));
+  $("#exactRows").innerHTML=slots.map(([k,n,ic])=>{ const on=!!exactDraft[k]; const val=exactDraft[k]||defaultExact(k);
+   return `<div class="exrow"><span class="exn">${ic} ${n}</span><div class="exr">${on?clockPicker(k,n,val):`<span class="off">Off</span>`}<button type="button" class="toggle ${on?"on":""}" data-exact-toggle="${k}" role="switch" aria-checked="${on}" aria-label="Exact time for ${n}"><i></i></button></div></div>`; }).join("") || `<p class="exhelp">Pick a time of day first.</p>`;
+  $$("[data-exact-toggle]").forEach(b=>b.onclick=()=>{ const k=b.dataset.exactToggle; if(exactDraft[k]) delete exactDraft[k]; else exactDraft[k]=defaultExact(k); drawExact(); });
+  $$("[data-clock]").forEach(sel=>sel.onchange=()=>{ const k=sel.dataset.clock; const row=sel.closest(".exrow"); const h=+row.querySelector('[data-part="h"]').value; const m=row.querySelector('[data-part="m"]').value; const ap=row.querySelector('[data-part="ap"]').value; let hh=h%12; if(ap==="PM") hh+=12; exactDraft[k]=pad(hh)+":"+m; });
+ }
+ $$("#edTimes [data-v]").forEach(b=>b.onclick=()=>{ const v=b.dataset.v; const i=p.times.indexOf(v); i>=0?p.times.splice(i,1):p.times.push(v); b.classList.toggle("on",i<0); if(i>=0) delete exactDraft[v]; drawExact(); });
+ drawExact();
  const durChips=()=>$$("#edDur [data-v]"); const markDur=v=>durChips().forEach(b=>b.classList.toggle("on",b.dataset.v===v));
  durChips().forEach(b=>b.onclick=()=>{ const n=+b.dataset.v; if(!n){ $("#edEnd").value=""; } else { const base=(sc.type==="interval"?$("#edStart").value:null)||(isNew?today():(sc.start||today())); const b0=base<today()&&isNew?today():base; $("#edEnd").value=addD(b0,n-1); } markDur(b.dataset.v); });
  $("#edEnd").onchange=()=>markDur($("#edEnd").value?"x":"0"); $("#edEndClr").onclick=()=>{ $("#edEnd").value=""; markDur("0"); };
@@ -645,6 +680,9 @@ function openEditor(p){ const isNew=!p; p=p?JSON.parse(JSON.stringify(p)):{id:ui
    const probe=Object.assign({},p,{paused:false,schedule:Object.assign({},sc,{start:probeStart})}); if(!isDue(probe,rot.anchorDate)) return void($("#edErr").textContent="That date isn't a scheduled day for this supplement. Pick a day it was due.");
    p.rotate={anchorDate:rot.anchorDate,anchorSide:rot.anchorSide}; }
   else p.rotate=null;
+  const savedExact={};
+  for(const k of p.times){ if(exactDraft[k]) savedExact[k]=exactDraft[k]; }
+  p.exactTimes=savedExact;
   p.times.sort((a,b)=>SLOTS.findIndex(s=>s[0]===a)-SLOTS.findIndex(s=>s[0]===b)); sc.days.sort();
   if(sc.type!=="interval"&&isNew) sc.start=today();
   if(p.rotate&&p.rotate.anchorDate&&(!sc.start||p.rotate.anchorDate<sc.start)) sc.start=p.rotate.anchorDate;
