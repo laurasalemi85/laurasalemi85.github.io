@@ -359,6 +359,11 @@ nav a.on{color:var(--blue);font-weight:700}
 .stpill.in_stock{background:var(--tint);color:var(--blue-d);border-color:var(--tint2)}
 .stpill.low{background:#fffbeb;color:#b45309;border-color:#fde68a}
 .stpill.out{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.stpill.not_in_season{background:#f8fafc;color:#64748b;border-color:#e2e8f0}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.st-opt{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 10px;font-size:13px;font-weight:600;color:#374151;text-align:center}
+.st-opt.sel{background:var(--tint);border-color:var(--blue);color:var(--blue-d)}
+.st-opt.not_in_season.sel{background:#f8fafc;border-color:#cbd5e1;color:#475569}
 .togroc{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap}
 .togroc.added{background:var(--soft);border-color:var(--line);color:var(--mute)}
 
@@ -977,7 +982,12 @@ function defaultLocForAisle(aisle){
 
 var PLAN={}; // { 'YYYY-MM-DD': [ { id, slot:'dinner'|'lunch'|'breakfast'|'snack', recipeId?, title } ] }
 var GROC=[]; // [ { id, name, qty, aisle, store, checked, from:[string], nk } ]
-var PANTRY=[]; // [ { id, name, loc:'Pantry'|'Fridge'|'Freezer'|'Household', status:'in_stock'|'low'|'out', store:'any'|..., qty:'', exp:'', nk } ]
+var PANTRY=[]; // [ { id, name, loc:'Pantry'|'Fridge'|'Freezer'|'Household', status:'in_stock'|'low'|'out'|'not_in_season', store:'any'|..., qty:'', exp:'', nk } ]
+var PANTRY_STATUSES=[['in_stock','In stock'],['low','Running low'],['out','Out'],['not_in_season','Not in season']];
+var PANTRY_STATUS_LBL={in_stock:'In stock',low:'Running low',out:'Out',not_in_season:'Not in season'};
+var PANTRY_STATUS_ORD={out:0,low:1,in_stock:2,not_in_season:3};
+function pantryStatusLabel(st){return PANTRY_STATUS_LBL[st]||PANTRY_STATUS_LBL.in_stock}
+function pantryNeedsBuy(st){return st==='low'||st==='out'}
 
 var V9UI={
  weekOff:0,
@@ -1256,20 +1266,20 @@ function expInfo(expStr){
 }
 
 function pantryRowHtml(p){
-  var stLbl={in_stock:'In stock',low:'Running low',out:'Out'};
+  var st=PANTRY_STATUS_LBL[p.status]?p.status:'in_stock';
   var ex=expInfo(p.exp);
   var onG=isOnGroceryList(p.name);
   var h='<div class="prow"><div class="pmain" data-v9="editPantry" data-pid="'+esc(p.id)+'"><div class="pname">'+esc(p.name)+(p.qty?'<span class="pqty">· '+esc(p.qty)+'</span>':'')+'</div><div class="pmeta">';
   if(p.store&&p.store!=='any')h+=storePillHtml(p.store,false);
   if(ex)h+='<span class="exp-badge'+(ex.expired?' expired':'')+'">'+esc(ex.text)+'</span>';
-  h+='</div></div><div class="pacts"><button class="stpill '+p.status+'" data-v9="cycleStatus" data-pid="'+esc(p.id)+'" title="Tap to change status">'+stLbl[p.status]+'</button>';
-  if(p.status==='low'||p.status==='out'){
+  h+='</div></div><div class="pacts"><button class="stpill '+st+'" data-v9="cycleStatus" data-pid="'+esc(p.id)+'" title="Tap to change status">'+pantryStatusLabel(p.status)+'</button>';
+  if(pantryNeedsBuy(p.status)){
    h+=onG?'<span class="togroc added">✓ On list</span>':'<button class="togroc" data-v9="pantryToGroc" data-pid="'+esc(p.id)+'">+ Grocery</button>';
   }
   return h+'</div></div>';
  }
  function pantryView(){
-  var lowCnt=PANTRY.filter(function(p){return p.status==='low'||p.status==='out'}).length;
+  var lowCnt=PANTRY.filter(function(p){return pantryNeedsBuy(p.status)}).length;
   var qs=V9UI.pQ.toLowerCase().trim();
   var filtering=!!qs||V9UI.pStatus!=='all';
   var list=PANTRY.filter(function(p){
@@ -1277,15 +1287,16 @@ function pantryRowHtml(p){
    if(qs&&p.name.toLowerCase().indexOf(qs)<0&&String(p.cat||'').toLowerCase().indexOf(qs)<0&&storeObj(p.store).name.toLowerCase().indexOf(qs)<0)return false;
    return true;
   }).sort(function(a,b){
-   var ord={out:0,low:1,in_stock:2};
-   if(ord[a.status]!==ord[b.status])return ord[a.status]-ord[b.status];
+   var ao=PANTRY_STATUS_ORD[a.status],bo=PANTRY_STATUS_ORD[b.status];
+   if(ao==null)ao=2;if(bo==null)bo=2;
+   if(ao!==bo)return ao-bo;
    return a.name.localeCompare(b.name);
   });
 
   var h='<div class="top"><div class="top-row"><div><h1>Pantry</h1><div class="sub">'+(PANTRY.length?PANTRY.length+' item'+(PANTRY.length===1?'':'s')+(lowCnt?' · '+lowCnt+' running low or out':' · All stocked'):'Your inventory, organized in 10 categories')+'</div></div>';
   h+='<div class="top-acts"><button class="iconbtn primary" data-v9="openAddPantry">+ Add</button><button class="iconbtn" data-go="#settings" aria-label="Settings">⚙️</button></div></div></div>';
 
-  var stOpts=[['all','All'],['in_stock','In stock'],['low','Running low'],['out','Out']];
+  var stOpts=[['all','All']].concat(PANTRY_STATUSES);
   h+='<div class="chips">'+stOpts.map(function(x){return'<button class="chip'+(V9UI.pStatus===x[0]?' sel':'')+'" data-v9="pStatus" data-val="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
 
   var catsShown=PCATS.filter(function(c){return !filtering||list.some(function(p){return p.cat===c})});
@@ -1299,7 +1310,7 @@ function pantryRowHtml(p){
    catsShown.forEach(function(c){
     var items=list.filter(function(p){return p.cat===c});
     var total=PANTRY.filter(function(p){return p.cat===c});
-    var low=total.filter(function(p){return p.status==='low'||p.status==='out'}).length;
+    var low=total.filter(function(p){return pantryNeedsBuy(p.status)}).length;
     var open=filtering||!!POPEN[c];
     h+='<div class="pcat'+(open?' open':'')+'" data-cat="'+esc(c)+'"><div class="pthd"><button class="phtoggle" data-v9="toggleCat" data-cat="'+esc(c)+'" aria-expanded="'+(open?'true':'false')+'"><span class="pchev">›</span><span class="pcname">'+esc(c)+'</span><span class="pcount'+(items.length?'':' zero')+'">'+(filtering?items.length:total.length)+'</span><span class="pspace"></span>'+(low?'<span class="plow">'+low+' low</span>':'')+'</button><button class="pcatadd" data-v9="addToCat" data-cat="'+esc(c)+'" aria-label="Add to '+esc(c)+'">+</button></div>';
     if(open){
@@ -1364,7 +1375,9 @@ function v9SheetHtml(){
   var curStore=S.store!=null?S.store:(pi?pi.store||'any':'any');
   h+='<b style="font-size:18px">'+(isEd?'Edit inventory item':'Add to inventory')+'</b>';
   h+='<div class="lbl">Item name</div><input class="f" id="epName" placeholder="e.g., Olive oil, Eggs, Paper towels" value="'+esc(S.name!=null?S.name:(pi?pi.name:''))+'">';
-  h+='<div class="cols2"><div><div class="lbl">Category <small id="epCatHint" style="text-transform:none;letter-spacing:0;font-weight:500">'+(!isEd&&!S.catTouched&&!S.catPreset?'· suggested':'')+'</small></div><select class="f" id="epCat">'+PCATS.map(function(c){return'<option value="'+esc(c)+'"'+(curCat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div><div class="lbl">Status</div><select class="f" id="epStatus"><option value="in_stock"'+(curStat==='in_stock'?' selected':'')+'>In stock</option><option value="low"'+(curStat==='low'?' selected':'')+'>Running low</option><option value="out"'+(curStat==='out'?' selected':'')+'>Out</option></select></div></div>';
+  if(!PANTRY_STATUS_LBL[curStat])curStat='in_stock';
+  h+='<div class="lbl">Category <small id="epCatHint" style="text-transform:none;letter-spacing:0;font-weight:500">'+(!isEd&&!S.catTouched&&!S.catPreset?'· suggested':'')+'</small></div><select class="f" id="epCat">'+PCATS.map(function(c){return'<option value="'+esc(c)+'"'+(curCat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>';
+  h+='<div class="lbl">Status</div><input type="hidden" id="epStatus" value="'+esc(curStat)+'"><div class="st-grid">'+PANTRY_STATUSES.map(function(x){return'<button type="button" class="st-opt '+x[0]+(curStat===x[0]?' sel':'')+'" data-v9="setPantryStatus" data-val="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="cols2"><div><div class="lbl">Quantity (optional)</div><input class="f" id="epQty" placeholder="e.g., 2 cans, 12 rolls" value="'+esc(S.qty!=null?S.qty:(pi?pi.qty:''))+'"></div><div><div class="lbl">Expires (optional)</div><input class="f" id="epExp" type="date" value="'+esc(S.exp!=null?S.exp:(pi?pi.exp:''))+'"></div></div>';
   h+='<div class="lbl">Usual store</div><div class="store-grid">'+STORES.map(function(s){return'<button class="store-opt'+(curStore===s.id?' sel':'')+'" data-v9="setSheetStore" data-val="'+s.id+'"><i class="sdot '+s.id+'"></i>'+esc(s.name)+'</button>'}).join('')+'</div>';
   h+='<div class="row" style="margin-top:14px;gap:8px"><button class="btn" style="flex:2" data-v9="savePantryItem">'+(isEd?'Save':'Add item')+'</button>'+(isEd?'<button class="btn ghost" style="flex:1;color:#b91c1c" data-v9="delPantryItem">Delete</button>':'')+'</div>';
@@ -1414,6 +1427,7 @@ function handleV9Click(el,e){
   case'gQuickAdd':var inp=$('#gAddIn'),val=(inp&&inp.value||'').trim();if(!val){toast('Type an item to add');return true}var ais=($('#gAddAisle')&&$('#gAddAisle').value)||'auto',st=($('#gAddStore')&&$('#gAddStore').value)||'any';V9UI.gAisle='auto';V9UI.gAddStore=st;addGroceryItem({name:val,aisle:ais,store:st});render();toast('Added '+val);return true;
   case'editGroc':var gi=GROC.find(function(x){return x.id===el.dataset.gid});if(gi){V9UI.sheet={type:'editGrocery',gid:gi.id,store:gi.store||'any'};render()}return true;
   case'setSheetStore':if(V9UI.sheet){if(V9UI.sheet.type==='addPantry'||V9UI.sheet.type==='editPantry')capturePantryDraft();V9UI.sheet.store=el.dataset.val;render()}return true;
+  case'setPantryStatus':if(V9UI.sheet&&(V9UI.sheet.type==='addPantry'||V9UI.sheet.type==='editPantry')){capturePantryDraft();V9UI.sheet.status=PANTRY_STATUS_LBL[el.dataset.val]?el.dataset.val:'in_stock';render()}return true;
   case'saveEditGroc':if(V9UI.sheet){var gi2=GROC.find(function(x){return x.id===V9UI.sheet.gid});if(gi2){var nm2=($('#egName')&&$('#egName').value||'').trim();if(nm2){gi2.name=nm2;gi2.nk=ingKey(nm2)}gi2.qty=($('#egQty')&&$('#egQty').value||'').trim();gi2.aisle=($('#egAisle')&&$('#egAisle').value)||gi2.aisle;gi2.store=V9UI.sheet.store||'any';saveGroc();V9UI.sheet=null;render();toast('Updated')}}return true;
   case'delEditGroc':if(V9UI.sheet){GROC=GROC.filter(function(x){return x.id!==V9UI.sheet.gid});saveGroc();V9UI.sheet=null;render()}return true;
   case'delGroc':GROC=GROC.filter(function(x){return x.id!==el.dataset.gid});saveGroc();render();return true;
@@ -1434,7 +1448,7 @@ function handleV9Click(el,e){
   case'editPantry':var pi=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi){V9UI.sheet={type:'editPantry',pid:pi.id,store:pi.store||'any'};render()}return true;
   case'savePantryItem':if(V9UI.sheet){capturePantryDraft();var nm3=(V9UI.sheet.name||'').trim();if(!nm3){toast('Type an item name first');return true}if(V9UI.sheet.type==='editPantry'){var pi2=PANTRY.find(function(x){return x.id===V9UI.sheet.pid});if(pi2){pi2.name=nm3;pi2.nk=ingKey(nm3);pi2.cat=PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3);pi2.status=V9UI.sheet.status||'in_stock';pi2.qty=(V9UI.sheet.qty||'').trim();pi2.exp=(V9UI.sheet.exp||'').trim();pi2.store=V9UI.sheet.store||'any'}}else{PANTRY.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm3,cat:PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3),status:V9UI.sheet.status||'in_stock',qty:(V9UI.sheet.qty||'').trim(),exp:(V9UI.sheet.exp||'').trim(),store:V9UI.sheet.store||'any',nk:ingKey(nm3)})}var savedCat=V9UI.sheet.type==='editPantry'?(pi2&&pi2.cat):(PCATS.indexOf(V9UI.sheet.cat)>=0?V9UI.sheet.cat:guessPantryCat(nm3));if(savedCat){POPEN[savedCat]=1;savePOpen()}savePantry();V9UI.sheet=null;render();toast('Saved'+(savedCat?' to '+savedCat:''))}return true;
   case'delPantryItem':if(V9UI.sheet){PANTRY=PANTRY.filter(function(x){return x.id!==V9UI.sheet.pid});savePantry();V9UI.sheet=null;render();toast('Removed')}return true;
-  case'cycleStatus':var pi3=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi3){var nxt={in_stock:'low',low:'out',out:'in_stock'};pi3.status=nxt[pi3.status]||'in_stock';savePantry();render()}return true;
+  case'cycleStatus':var pi3=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi3){var nxt={in_stock:'low',low:'out',out:'not_in_season',not_in_season:'in_stock'};pi3.status=nxt[pi3.status]||'in_stock';savePantry();render()}return true;
   case'pantryToGroc':var pi4=PANTRY.find(function(x){return x.id===el.dataset.pid});if(pi4){var ais2=pi4.cat==='Household'?'Household':v9AisleOf(pi4.name,'');addGroceryItem({name:pi4.name,aisle:ais2,store:pi4.store||'any'});render();toast('Added '+pi4.name+(pi4.store&&pi4.store!=='any'?' ('+storeObj(pi4.store).short+')':'')+' to Grocery')}return true;
  }
  return false;
