@@ -1092,7 +1092,7 @@ function findPantrySameItem(name){
  if(core&&ingKey(core)&&ingKey(core)!==ingKey(name||''))return findPantryExact(core);
  return null;
 }
-function isInPantryStock(name){var p=findPantryByName(name);return !!(p&&p.status==='in_stock')}
+function isInPantryStock(name){var p=findPantrySameItem(name);return !!(p&&p.status==='in_stock')}
 function isOnGroceryList(name){var nk=ingKey(name||'');return GROC.some(function(g){return !g.checked&&(g.nk||ingKey(g.name))===nk})}
 
 function addGroceryItem(opts){
@@ -1136,7 +1136,7 @@ function openBuildGrocerySheet(){
    extractRecipeItems(r).forEach(function(it){
     var key=it.nk;
     if(!itemsMap[key]){
-     var pm=findPantryByName(it.name);
+     var pm=findPantrySameItem(it.name);
      var inP=!!(pm&&pm.status==='in_stock');
      itemsMap[key]={key:key,name:it.name,qty:it.qty,aisle:it.aisle,store:pm&&pm.store?pm.store:'any',from:[it.from],inPantry:inP,include:!inP};
     } else {
